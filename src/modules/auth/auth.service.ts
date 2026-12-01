@@ -84,6 +84,7 @@ export const loginService = async (params: z.infer<typeof LoginParamsSchema>) =>
 
   const updateUser = await prisma.user.update({
     where: { id: user.id },
+    where: { id: user.id },
     data: {
       sessionVersion: { increment: 1 },
     },
