@@ -12,7 +12,7 @@ export const registerService = async (params: z.infer<typeof RegisterParamsSchem
   const { name, email, password, confirmPassword } = params;
 
   if (password !== confirmPassword) {
-    throw new AppError(400,"INVALID_CREDENTIALS","Invalid credentials");
+    throw new AppError(400, "INVALID_CREDENTIALS", "Invalid credentials");
   }
 
   // [ ] check if email already exists
@@ -21,7 +21,7 @@ export const registerService = async (params: z.infer<typeof RegisterParamsSchem
   });
 
   if (existingUser) {
-    throw new AppError(400,"INVALID_CREDENTIALS","Invalid credentials");
+    throw new AppError(400, "INVALID_CREDENTIALS", "Invalid credentials");
   }
 
   const hashedPassword = await bcrypt.hash(password, 10);
@@ -47,29 +47,30 @@ export const loginService = async (params: z.infer<typeof LoginParamsSchema>) =>
   });
 
   if (!user) {
-    throw new AppError(404,"USER_NOT_FOUND","User not found");
+    throw new AppError(404, "USER_NOT_FOUND", "User not found");
   }
 
   const { passwordHash, ...publicUser } = user;
   const isPasswordValid = await bcrypt.compare(password, passwordHash);
 
   if (!isPasswordValid) {
-    throw new AppError(401,"INVALID_CREDENTIALS","Invalid credentials");
+    throw new AppError(401, "INVALID_CREDENTIALS", "Invalid credentials");
   }
 
   const updateUser = await prisma.user.update({
-    where : {id:user.id},
+    where: { id: user.id },
     data: {
-      sessionVersion : {increment:1}
+      sessionVersion: { increment: 1 }
     },
     select: {
-      sessionVersion:true
+      sessionVersion: true
     }
   })
 
-  const jwtToken = jwt.sign({ id: user.id,
-    sessionVersion : updateUser.sessionVersion
-   }, env.JWT_SECRET, {
+  const jwtToken = jwt.sign({
+    id: user.id,
+    sessionVersion: updateUser.sessionVersion
+  }, env.JWT_SECRET, {
     algorithm: 'HS256',
     expiresIn: '1h',
   });
