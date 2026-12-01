@@ -41,4 +41,11 @@ describe('bcrypt password byte boundary', () => {
     expect(prisma.user.findUnique).not.toHaveBeenCalled();
     expect(prisma.user.create).not.toHaveBeenCalled();
   });
+
+  it('rejects an empty refresh token before database access', async () => {
+    const response = await request(app).post('/api/v1/auth/refresh').send({ refreshToken: '' });
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+    expect(prisma.refreshToken.findUnique).not.toHaveBeenCalled();
+  });
 });

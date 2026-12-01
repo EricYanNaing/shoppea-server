@@ -17,3 +17,7 @@ export const LoginParamsSchema = z.object({
     email: z.string().email(),
     password: passwordSchema,
 });
+
+export const RefreshParamsSchema = z.object({
+    refreshToken: z.string().min(1),
+});

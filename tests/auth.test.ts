@@ -1,9 +1,10 @@
+import { createHash } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import jwt, { type JwtPayload } from 'jsonwebtoken';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '../src/config/database.js';
 import { env, envSchema } from '../src/config/env.js';
-import { loginService, registerService } from '../src/modules/auth/auth.service.js';
+import { loginService, refreshService, registerService } from '../src/modules/auth/auth.service.js';
 import { publicUserSelect } from '../src/modules/users/user.types.js';
 
 const password = 'test-password';
@@ -16,33 +17,132 @@ const loginSelect = { ...publicUserSelect, passwordHash: true } as const;
 const userLookup = vi.mocked(prisma.user.findUnique<{
   where: { email: string }; select: typeof loginSelect;
 }>);
+const userUpdate = vi.mocked(prisma.user.update);
+const refreshCreate = vi.mocked(prisma.refreshToken.create);
+const refreshDeleteMany = vi.mocked(prisma.refreshToken.deleteMany);
+const refreshFindUnique = vi.mocked(prisma.refreshToken.findUnique);
+const refreshDelete = vi.mocked(prisma.refreshToken.delete);
 
-beforeEach(() => { userLookup.mockResolvedValue({ ...user, passwordHash }); });
+const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
+
+beforeEach(() => {
+  userLookup.mockResolvedValue({ ...user, passwordHash });
+  userUpdate.mockResolvedValue({ sessionVersion: 1 } as never);
+  refreshDeleteMany.mockResolvedValue({ count: 0 });
+  refreshCreate.mockResolvedValue({
+    id: 'refresh-1',
+    userId: user.id,
+    tokenHash: 'stored-hash',
+    expiresAt: new Date(Date.now() + 86_400_000),
+    createdAt: new Date(),
+  } as never);
+});
 
 describe('login service', () => {
-  it('omits passwordHash entirely and issues a verifiable one-hour JWT', async () => {
+  it('omits passwordHash, bumps sessionVersion, and issues access plus refresh tokens', async () => {
     const result = await loginService({ email: user.email, password });
     expect(result.user).toEqual(user);
     expect(result.user).not.toHaveProperty('passwordHash');
     expect(JSON.stringify(result)).not.toContain(passwordHash);
     expect(JSON.stringify(result)).not.toContain('passwordHash');
+
     const payload = jwt.verify(result.jwtToken, env.JWT_SECRET, { algorithms: ['HS256'] }) as JwtPayload;
     expect(payload.id).toBe(user.id);
+    expect(payload.sessionVersion).toBe(1);
     expect(payload.exp! - payload.iat!).toBe(3600);
     expect(payload).not.toHaveProperty('passwordHash');
     expect(payload).not.toHaveProperty('password');
+
+    expect(typeof result.refreshToken).toBe('string');
+    expect(result.refreshToken.length).toBeGreaterThan(20);
+    expect(userUpdate).toHaveBeenCalledWith({
+      where: { id: user.id },
+      data: { sessionVersion: { increment: 1 } },
+      select: { sessionVersion: true },
+    });
+    expect(refreshDeleteMany).toHaveBeenCalledWith({ where: { userId: user.id } });
+    expect(refreshCreate).toHaveBeenCalledWith({
+      data: {
+        userId: user.id,
+        tokenHash: hashToken(result.refreshToken),
+        expiresAt: expect.any(Date),
+      },
+    });
     expect(prisma.user.findUnique).toHaveBeenCalledWith({ where: { email: user.email }, select: loginSelect });
   });
 
   it('rejects an incorrect password', async () => {
     await expect(loginService({ email: user.email, password: 'incorrect-password' }))
       .rejects.toMatchObject({ statusCode: 401, code: 'INVALID_CREDENTIALS' });
+    expect(refreshCreate).not.toHaveBeenCalled();
   });
 
   it('preserves the existing missing-user behavior', async () => {
     userLookup.mockResolvedValueOnce(null);
     await expect(loginService({ email: user.email, password }))
       .rejects.toMatchObject({ statusCode: 404, code: 'USER_NOT_FOUND' });
+  });
+});
+
+describe('refresh service', () => {
+  const rawRefresh = 'test-refresh-token-value';
+  const storedId = 'refresh-row-1';
+
+  beforeEach(() => {
+    refreshFindUnique.mockResolvedValue({
+      id: storedId,
+      expiresAt: new Date(Date.now() + 86_400_000),
+      user: { ...user, sessionVersion: 3 },
+    } as never);
+    refreshDelete.mockResolvedValue({ id: storedId } as never);
+  });
+
+  it('rotates the refresh token and issues a JWT with the current sessionVersion', async () => {
+    const result = await refreshService({ refreshToken: rawRefresh });
+
+    expect(result.user).toEqual(user);
+    expect(refreshFindUnique).toHaveBeenCalledWith({
+      where: { tokenHash: hashToken(rawRefresh) },
+      select: {
+        id: true,
+        expiresAt: true,
+        user: { select: { ...publicUserSelect, sessionVersion: true } },
+      },
+    });
+    expect(refreshDelete).toHaveBeenCalledWith({ where: { id: storedId } });
+    expect(refreshCreate).toHaveBeenCalledWith({
+      data: {
+        userId: user.id,
+        tokenHash: hashToken(result.refreshToken),
+        expiresAt: expect.any(Date),
+      },
+    });
+    expect(result.refreshToken).not.toBe(rawRefresh);
+
+    const payload = jwt.verify(result.jwtToken, env.JWT_SECRET, { algorithms: ['HS256'] }) as JwtPayload;
+    expect(payload.id).toBe(user.id);
+    expect(payload.sessionVersion).toBe(3);
+    expect(userUpdate).not.toHaveBeenCalled();
+  });
+
+  it('rejects an unknown refresh token', async () => {
+    refreshFindUnique.mockResolvedValueOnce(null);
+    await expect(refreshService({ refreshToken: rawRefresh }))
+      .rejects.toMatchObject({ statusCode: 401, code: 'INVALID_TOKEN' });
+    expect(refreshCreate).not.toHaveBeenCalled();
+  });
+
+  it('rejects and deletes an expired refresh token', async () => {
+    refreshFindUnique.mockResolvedValueOnce({
+      id: storedId,
+      expiresAt: new Date(Date.now() - 1_000),
+      user: { ...user, sessionVersion: 3 },
+    } as never);
+
+    await expect(refreshService({ refreshToken: rawRefresh }))
+      .rejects.toMatchObject({ statusCode: 401, code: 'INVALID_TOKEN' });
+    expect(refreshDelete).toHaveBeenCalledWith({ where: { id: storedId } });
+    expect(refreshCreate).not.toHaveBeenCalled();
   });
 });
 
