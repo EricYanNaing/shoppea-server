@@ -42,10 +42,12 @@ describe('bcrypt password byte boundary', () => {
     expect(prisma.user.create).not.toHaveBeenCalled();
   });
 
-  it('rejects an empty refresh token before database access', async () => {
-    const response = await request(app).post('/api/v1/auth/refresh').send({ refreshToken: '' });
-    expect(response.status).toBe(400);
-    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+  it('rejects a missing or empty refresh token cookie before database access', async () => {
+    const response = await request(app)
+      .post('/api/v1/auth/refresh')
+      .set('Cookie', 'refreshToken=');
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe('INVALID_TOKEN');
     expect(prisma.refreshToken.findUnique).not.toHaveBeenCalled();
   });
 });

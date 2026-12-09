@@ -4,18 +4,14 @@ import { prisma } from '../config/database.js';
 import { env } from '../config/env.js';
 import { publicUserSelect, type PublicUser } from '../modules/users/user.types.js';
 import { AppError } from '../utils/app-error.js';
+import { ACCESS_TOKEN_COOKIE, getCookie } from '../utils/cookies.js';
 
 export type AuthenticatedLocals = {
   user: PublicUser;
 };
 
 export const requireAuth: RequestHandler = async (req, res, next) => {
-  const header = req.headers.authorization;
-  if (!header?.startsWith('Bearer ')) {
-    throw new AppError(401, 'UNAUTHORIZED', 'Authentication required');
-  }
-
-  const token = header.slice('Bearer '.length).trim();
+  const token = getCookie(req, ACCESS_TOKEN_COOKIE)?.trim();
   if (!token) {
     throw new AppError(401, 'UNAUTHORIZED', 'Authentication required');
   }
