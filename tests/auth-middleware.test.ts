@@ -79,3 +79,29 @@ describe('requireAuth sessionVersion enforcement', () => {
     expect(userLookup).not.toHaveBeenCalled();
   });
 });
+
+describe('POST /api/v1/auth/logout', () => {
+  it('rejects unauthenticated logout requests', async () => {
+    const response = await request(app).post('/api/v1/auth/logout');
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe('UNAUTHORIZED');
+  });
+
+  it('invalidates the user session and revokes refresh tokens when authenticated', async () => {
+    vi.mocked(prisma.user.update).mockResolvedValue({ sessionVersion: 3 } as never);
+    vi.mocked(prisma.refreshToken.deleteMany).mockResolvedValue({ count: 1 });
+
+    const response = await request(app)
+      .post('/api/v1/auth/logout')
+      .set('Authorization', `Bearer ${signAccessToken(2)}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(prisma.user.update).toHaveBeenCalledWith({
+      where: { id: user.id },
+      data: { sessionVersion: { increment: 1 } },
+      select: { sessionVersion: true },
+    });
+    expect(prisma.refreshToken.deleteMany).toHaveBeenCalledWith({ where: { userId: user.id } });
+  });
+});

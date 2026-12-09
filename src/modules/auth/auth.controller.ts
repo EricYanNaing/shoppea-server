@@ -1,5 +1,5 @@
 import type { RequestHandler } from 'express';
-import { registerService, loginService, refreshService } from './auth.service.js';
+import { registerService, loginService, refreshService, logoutService } from './auth.service.js';
 import { RegisterParamsSchema, LoginParamsSchema, RefreshParamsSchema } from './auth.types.js';
 import { z } from 'zod';
 import { apiResponse } from '../../utils/api-response.js';
@@ -18,6 +18,12 @@ export const login: RequestHandler = async (req, res) => {
 export const refresh: RequestHandler = async (req, res) => {
   const result = await refreshService(req.body as z.infer<typeof RefreshParamsSchema>);
   res.status(200).json(apiResponse('Token refreshed successfully', result));
+};
+
+export const logout: RequestHandler = async (_req, res) => {
+  const { user } = res.locals as AuthenticatedLocals;
+  await logoutService(user.id);
+  res.status(200).json(apiResponse('Logout successfully', null));
 };
 
 export const me: RequestHandler = async (_req, res) => {

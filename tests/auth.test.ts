@@ -4,7 +4,7 @@ import jwt, { type JwtPayload } from 'jsonwebtoken';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '../src/config/database.js';
 import { env, envSchema } from '../src/config/env.js';
-import { loginService, refreshService, registerService } from '../src/modules/auth/auth.service.js';
+import { loginService, logoutService, refreshService, registerService } from '../src/modules/auth/auth.service.js';
 import { publicUserSelect } from '../src/modules/users/user.types.js';
 
 const password = 'test-password';
@@ -143,6 +143,28 @@ describe('refresh service', () => {
       .rejects.toMatchObject({ statusCode: 401, code: 'INVALID_TOKEN' });
     expect(refreshDelete).toHaveBeenCalledWith({ where: { id: storedId } });
     expect(refreshCreate).not.toHaveBeenCalled();
+  });
+
+  it('rejects a concurrently rotated refresh token when delete reports P2025', async () => {
+    refreshDelete.mockRejectedValueOnce({ code: 'P2025' });
+
+    await expect(refreshService({ refreshToken: rawRefresh }))
+      .rejects.toMatchObject({ statusCode: 401, code: 'INVALID_TOKEN' });
+    expect(refreshCreate).not.toHaveBeenCalled();
+  });
+});
+
+describe('logout service', () => {
+  it('increments sessionVersion and deletes all refresh tokens for the user inside a transaction', async () => {
+    await logoutService(user.id);
+
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(userUpdate).toHaveBeenCalledWith({
+      where: { id: user.id },
+      data: { sessionVersion: { increment: 1 } },
+      select: { sessionVersion: true },
+    });
+    expect(refreshDeleteMany).toHaveBeenCalledWith({ where: { userId: user.id } });
   });
 });
 
