@@ -142,6 +142,15 @@ Generate the client once before first testing or type checking (`npm run prisma:
 | POST | /api/v1/stores/categories | admin creates a category |
 | PATCH | /api/v1/stores/categories/:id | admin updates a category |
 | DELETE | /api/v1/stores/categories/:id | admin deletes a category and detaches it from stores |
+| GET | /api/v1/products | paginated active products; category/store filters |
+| GET | /api/v1/products/categories | available product categories |
+| GET | /api/v1/products/store/:storeSlug/:productSlug | active product detail with variants and computed sale prices |
+| GET | /api/v1/products/me | merchant's products and review statuses; admin sees all |
+| POST | /api/v1/products | submit product with required categories and variants |
+| PATCH | /api/v1/products/:id/price | owner/admin updates product price immediately |
+| PATCH | /api/v1/products/:id/sale | owner/admin updates discount and optional schedule |
+| POST | /api/v1/products/:id/variants/:variantId/stock-adjustments | audited owner/admin stock change |
+| PATCH | /api/v1/products/:id/review | admin activates or suspends product |
 
 All store writes require authentication. Store creation is limited to MERCHANT and ADMIN roles. Store owners are enforced in the service layer; slugs are server-generated and status is never accepted as merchant-controlled create/update fields. Category management is ADMIN-only. Admin review is ADMIN-only. Public store reads remain limited to ACTIVE stores. All other routes return 404.
 
