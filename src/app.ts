@@ -1,6 +1,7 @@
 import express from 'express';
 import { storeRouter } from './modules/stores/store.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { userRouter } from './modules/users/user.routes.js';
 import { corsMiddleware } from './middleware/cors.middleware.js';
 import { errorHandler } from './middleware/error.middleware.js';
 import { notFound } from './middleware/not-found.middleware.js';
@@ -23,5 +24,6 @@ app.get('/health', (_req, res) => {
 });
 app.use('/api/v1/stores', storeRouter);
 app.use('/api/v1/auth', authRouter);
+app.use('/api/v1/users', userRouter);
 app.use(notFound);
 app.use(errorHandler);

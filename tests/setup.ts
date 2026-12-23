@@ -8,7 +8,14 @@ process.env.DATABASE_URL = 'mysql://test:test@127.0.0.1:3306/shoppia_test';
 vi.mock('../src/config/database.js', () => {
   const mockPrisma = {
     store: { findMany: vi.fn(), count: vi.fn(), findFirst: vi.fn() },
-    user: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
+    user: {
+      findUnique: vi.fn(),
+      findMany: vi.fn(),
+      count: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+    },
     refreshToken: {
       create: vi.fn(),
       deleteMany: vi.fn(),
