@@ -13,12 +13,13 @@ export const publicStoreSelect = {
   categories: { select: { id: true, name: true, slug: true }, orderBy: { name: 'asc' as const } },
 } satisfies Prisma.StoreSelect;
 
-export async function listStores({ page, limit, keyword }: StoreListQuery) {
+export async function listStores({ page, limit, keyword, category }: StoreListQuery) {
   // MySQL uses the column collation for case sensitivity (see migration/README).
   // Escape LIKE wildcards so a keyword is treated as literal text.
   const escapedKeyword = keyword?.replace(/[\\%_]/g, '\\$&');
   const where: Prisma.StoreWhereInput = {
     status: 'ACTIVE', ...(escapedKeyword ? { name: { contains: escapedKeyword } } : {}),
+    ...(category ? { categories: { some: { slug: category } } } : {}),
   };
   const [data, total] = await prisma.$transaction([
     prisma.store.findMany({

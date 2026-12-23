@@ -25,6 +25,13 @@ shoppea-server/
 │   ├── utils/{api-response,app-error}.ts
 │   ├── app.ts
 │   └── server.ts
+├── scripts/
+│   └── promote-admin.ts
+├── user_guide/
+│   ├── README.md
+│   ├── auth.md
+│   ├── users.md
+│   └── stores.md
 ├── tests/{setup,stores.test,users.test,database-config.test}.ts
 ├── .env.example
 ├── .gitignore
@@ -53,6 +60,14 @@ cp .env.example .env
 ```
 
 Edit `.env` with your own development connection. The example contains placeholders, not usable credentials. Never commit `.env`.
+
+To establish the first administrator, register the account normally, then run this operator-only command against the configured database. It is not an HTTP route; it promotes the matching email, increments the account's session version, and removes its refresh tokens:
+
+```sh
+npm run admin:promote -- admin@example.com
+```
+
+Run it only from a trusted environment with database access, then sign in again. Further role changes should use the authenticated admin user-management API.
 
 | Variable | Meaning | Default |
 | --- | --- | --- |
@@ -96,7 +111,7 @@ npm run prisma:generate
 
 `migrate dev` is for development only and can request a reset when it detects drift. Do not approve a reset of a database containing valuable data. Production uses reviewed migrations via `prisma:deploy`. No migration command runs as part of tests, build, or server startup.
 
-Store onboarding uses `PENDING_REVIEW` as the default status. Existing `DRAFT` stores migrate to `PENDING_REVIEW`. Merchants submit a store name and one or more existing category IDs; the server generates a stable unique slug from the name. Editing a store name does not change its slug. Merchants can edit their own details; editing resubmits the store for review. Only admins can activate or suspend stores. Public listing and detail endpoints return only ACTIVE stores. Merchants see only stores they own, while admins can see all stores through the management endpoint. Store categories are admin-managed and stores can belong to multiple categories.
+Store onboarding uses `PENDING_REVIEW` as the default status. Existing `DRAFT` stores migrate to `PENDING_REVIEW`. Merchants submit a store name and one or more existing category IDs; the server generates a stable unique slug from the name. Editing a store name does not change its slug. Merchants can edit their own details; editing resubmits the store for review. Only admins can activate or suspend stores. Public listing and detail endpoints return only ACTIVE stores. Merchants see only stores they own, while admins can see all stores through the management endpoint. Store categories are admin-managed and stores can belong to multiple categories. Public listing accepts `category=<category-slug>` to filter stores by category.
 
 ## Commands
 
@@ -116,7 +131,7 @@ Generate the client once before first testing or type checking (`npm run prisma:
 | Method | Endpoint | Behavior |
 | --- | --- | --- |
 | GET | /health | process liveness |
-| GET | /api/v1/stores | paginated ACTIVE stores |
+| GET | /api/v1/stores | paginated ACTIVE stores; optional `keyword` and category slug filters |
 | GET | /api/v1/stores/categories | available store categories |
 | GET | /api/v1/stores/:slug | one ACTIVE store or STORE_NOT_FOUND |
 | GET | /api/v1/stores/me | authenticated merchant's stores; admin sees all stores |

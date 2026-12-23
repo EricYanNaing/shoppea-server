@@ -10,6 +10,8 @@ export const storeListSchema = z.object({
   page: positiveInteger(1, Number.MAX_SAFE_INTEGER),
   limit: positiveInteger(10, 100),
   keyword: z.string().trim().max(191).optional(),
+  category: z.string().trim().toLowerCase().min(1).max(191)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use a valid category slug').optional(),
 }).strict().refine(({ page, limit }) => Number.isSafeInteger((page - 1) * limit), {
   path: ['page'], message: 'Pagination offset is too large',
 });

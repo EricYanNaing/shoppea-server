@@ -1,0 +1,9 @@
+# User guide
+
+Feature and module guides for the current backend:
+
+- [Authentication](auth.md): registration, login cookies, refresh, and logout.
+- [Users](users.md): self-service profile flows and admin user management.
+- [Stores](stores.md): category setup, merchant submission, review, and public discovery.
+
+All endpoints below use the `/api/v1` prefix. Authentication is cookie based; keep Postman or the browser cookie jar enabled for authenticated workflows.
