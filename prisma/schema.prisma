@@ -14,7 +14,7 @@ enum Role {
 }
 
 enum StoreStatus {
-  DRAFT
+  PENDING_REVIEW
   ACTIVE
   SUSPENDED
 }
@@ -52,7 +52,7 @@ model Store {
   description String?     @db.Text
   logoUrl     String?     @db.Text
   bannerUrl   String?     @db.Text
-  status      StoreStatus @default(DRAFT)
+  status      StoreStatus @default(PENDING_REVIEW)
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 

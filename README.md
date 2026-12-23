@@ -1,6 +1,6 @@
 # Shoppia — Phase 1 backend
 
-A read-only multi-vendor marketplace foundation. Phase 1 contains exactly User and Store models, public ACTIVE-store reads, internal safe user lookups, and shared HTTP infrastructure. Authentication and marketplace write features are deliberately outside this phase. bcrypt is installed for a future phase but is not used.
+A multi-vendor marketplace backend with authentication, user management, public ACTIVE-store reads, and merchant store onboarding with admin review.
 
 ## Stack and requirements
 
@@ -96,7 +96,7 @@ npm run prisma:generate
 
 `migrate dev` is for development only and can request a reset when it detects drift. Do not approve a reset of a database containing valuable data. Production uses reviewed migrations via `prisma:deploy`. No migration command runs as part of tests, build, or server startup.
 
-There is no seed or store creation endpoint. An empty database correctly returns an empty store list. To explore detail responses, add a development User and ACTIVE Store manually using your database tool, satisfying the owner foreign key. Do not store real passwords or invent an authentication flow for this exercise.
+Store onboarding uses `PENDING_REVIEW` as the default status. Existing `DRAFT` stores migrate to `PENDING_REVIEW`. Merchants can create stores and edit their own store details; editing a store resubmits it for review. Only admins can activate or suspend stores. Public listing and detail endpoints return only ACTIVE stores. Merchants see only stores they own, while admins can see all stores through the management endpoint.
 
 ## Commands
 
@@ -118,8 +118,13 @@ Generate the client once before first testing or type checking (`npm run prisma:
 | GET | /health | process liveness |
 | GET | /api/v1/stores | paginated ACTIVE stores |
 | GET | /api/v1/stores/:slug | one ACTIVE store or STORE_NOT_FOUND |
+| GET | /api/v1/stores/me | authenticated merchant's stores; admin sees all stores |
+| POST | /api/v1/stores | merchant creates a PENDING_REVIEW store |
+| GET | /api/v1/stores/:id/manage | owner or admin reads a store, including its status |
+| PATCH | /api/v1/stores/:id/manage | owner edits details (resubmits); admin edits details |
+| PATCH | /api/v1/stores/:id/review | admin sets status to ACTIVE or SUSPENDED |
 
-No public user endpoints or store writes exist. All other routes return 404.
+All store writes require authentication. Store creation is limited to MERCHANT and ADMIN roles. Store owners are enforced in the service layer; IDs and status are never accepted as merchant-controlled create/update fields. Admin review is ADMIN-only. Public reads remain limited to ACTIVE stores. All other routes return 404.
 
 ```sh
 curl 'http://localhost:3000/health'
@@ -141,7 +146,7 @@ List response for no matches (200):
 
 A successful detail response (200) uses `message: "Store retrieved successfully"` and a single Store object as `data`. Public Store objects contain id, name, slug, description, logoUrl, bannerUrl, status, createdAt and updatedAt; no owner relation, email, ownerId or password hash is returned. Dates serialize as ISO strings.
 
-Missing, DRAFT, or SUSPENDED detail response (404):
+Missing, PENDING_REVIEW, or SUSPENDED detail response (404):
 
 ```json
 {"success":false,"message":"Store not found","error":{"code":"STORE_NOT_FOUND"}}
@@ -157,7 +162,7 @@ Page defaults to 1. Limit defaults to 10, maximum 100. Decimal, zero, negative, 
 
 ## Database and architecture
 
-A User has a unique email, a private passwordHash, a CUSTOMER/MERCHANT/ADMIN role (default CUSTOMER), and timestamps. A Store has a unique slug, descriptive/media fields, status (default DRAFT), timestamps and a required ownerId. Each Store points to one User; `User.stores` describes the inverse collection without creating an extra database column. `ownerId` is the actual foreign key. Restrict deletion prevents deleting an owner while stores reference them. A role alone does not enforce ownership authorization; that belongs to a future phase.
+A User has a unique email, a private passwordHash, a CUSTOMER/MERCHANT/ADMIN role (default CUSTOMER), and timestamps. A Store has a unique slug, descriptive/media fields, status (default PENDING_REVIEW), timestamps and a required ownerId. Each Store points to one User; `User.stores` describes the inverse collection without creating an extra database column. `ownerId` is the actual foreign key. Restrict deletion prevents deleting an owner while stores reference them. Store writes enforce ownership in the service layer in addition to role middleware.
 
 The ownerId index supports ownership lookups. The composite `(status, createdAt, id)` index supports ACTIVE filtering and deterministic list order; its leftmost prefix covers status lookups, so a separate status index is redundant. Unique email and slug constraints already provide indexes. A contains search uses LIKE with a leading wildcard and generally cannot use a normal name index efficiently; revisit search infrastructure when real data warrants it.
 

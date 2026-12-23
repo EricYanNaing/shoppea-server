@@ -18,5 +18,36 @@ export const storeSlugSchema = z.object({
   slug: z.string().min(1).max(191).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use lowercase letters, numbers and single hyphens'),
 });
 
+export const storeIdParamsSchema = z.object({ id: z.string().trim().min(1).max(191) }).strict();
+
+const storeFields = {
+  name: z.string().trim().min(2).max(191).optional(),
+  slug: z.string().trim().toLowerCase().min(1).max(191)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use lowercase letters, numbers and single hyphens').optional(),
+  description: z.string().trim().max(10000).nullable().optional(),
+  logoUrl: z.string().url().max(2000).nullable().optional(),
+  bannerUrl: z.string().url().max(2000).nullable().optional(),
+};
+
+export const createStoreSchema = z.object({
+  name: z.string().trim().min(2).max(191),
+  slug: z.string().trim().toLowerCase().min(1).max(191)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use lowercase letters, numbers and single hyphens'),
+  description: z.string().trim().max(10000).nullable().optional(),
+  logoUrl: z.string().url().max(2000).nullable().optional(),
+  bannerUrl: z.string().url().max(2000).nullable().optional(),
+}).strict();
+
+export const updateStoreSchema = z.object(storeFields).strict().refine(
+  (data) => Object.values(data).some((value) => value !== undefined),
+  { message: 'At least one store field must be provided' },
+);
+
+export const reviewStoreSchema = z.object({ status: z.enum(['ACTIVE', 'SUSPENDED']) }).strict();
+
 export type StoreListQuery = z.infer<typeof storeListSchema>;
 export type StoreSlugParams = z.infer<typeof storeSlugSchema>;
+export type StoreIdParams = z.infer<typeof storeIdParamsSchema>;
+export type CreateStoreInput = z.infer<typeof createStoreSchema>;
+export type UpdateStoreInput = z.infer<typeof updateStoreSchema>;
+export type ReviewStoreInput = z.infer<typeof reviewStoreSchema>;
