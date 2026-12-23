@@ -1,7 +1,7 @@
 import type { RequestHandler } from 'express';
 import { apiResponse } from '../../utils/api-response.js';
-import { createStore, findStoreBySlug, getManagedStore, listManagedStores, listStores, reviewStore, updateManagedStore } from './store.service.js';
-import type { CreateStoreInput, ReviewStoreInput, StoreIdParams, StoreListQuery, StoreSlugParams, UpdateStoreInput } from './store.validation.js';
+import { createStore, createStoreCategory, deleteStoreCategory, findStoreBySlug, getManagedStore, listManagedStores, listStoreCategories, listStores, reviewStore, updateManagedStore, updateStoreCategory } from './store.service.js';
+import type { CreateStoreCategoryInput, CreateStoreInput, ReviewStoreInput, StoreIdParams, StoreListQuery, StoreSlugParams, UpdateStoreCategoryInput, UpdateStoreInput } from './store.validation.js';
 import type { AuthenticatedLocals } from '../../middleware/auth.middleware.js';
 
 export const getStores: RequestHandler = async (_req, res) => {
@@ -44,4 +44,28 @@ export const patchStoreReview: RequestHandler = async (_req, res) => {
   const { id } = res.locals.params as StoreIdParams;
   const store = await reviewStore(user, id, res.locals.body as ReviewStoreInput);
   res.status(200).json(apiResponse('Store status updated successfully', store));
+};
+
+export const getStoreCategories: RequestHandler = async (_req, res) => {
+  res.status(200).json(apiResponse('Store categories retrieved successfully', await listStoreCategories()));
+};
+
+export const postStoreCategory: RequestHandler = async (_req, res) => {
+  const { user } = res.locals as AuthenticatedLocals;
+  const category = await createStoreCategory(user, res.locals.body as CreateStoreCategoryInput);
+  res.status(201).json(apiResponse('Store category created successfully', category));
+};
+
+export const patchStoreCategory: RequestHandler = async (_req, res) => {
+  const { user } = res.locals as AuthenticatedLocals;
+  const { id } = res.locals.params as StoreIdParams;
+  const category = await updateStoreCategory(user, id, res.locals.body as UpdateStoreCategoryInput);
+  res.status(200).json(apiResponse('Store category updated successfully', category));
+};
+
+export const deleteStoreCategoryById: RequestHandler = async (_req, res) => {
+  const { user } = res.locals as AuthenticatedLocals;
+  const { id } = res.locals.params as StoreIdParams;
+  await deleteStoreCategory(user, id);
+  res.status(200).json(apiResponse('Store category deleted successfully', null));
 };

@@ -3,13 +3,14 @@ import { Prisma } from '../../generated/prisma/client.js';
 import { AppError } from '../../utils/app-error.js';
 import type { StoreListQuery } from './store.validation.js';
 import type { PublicUser } from '../users/user.types.js';
-import type { CreateStoreInput, ReviewStoreInput, UpdateStoreInput } from './store.validation.js';
+import type { CreateStoreCategoryInput, CreateStoreInput, ReviewStoreInput, UpdateStoreCategoryInput, UpdateStoreInput } from './store.validation.js';
 import { assertOwnerOrAdmin } from '../../utils/authorization.js';
 
 // Public reads intentionally omit the owner relation and its private fields.
 export const publicStoreSelect = {
   id: true, name: true, slug: true, description: true, logoUrl: true,
   bannerUrl: true, status: true, createdAt: true, updatedAt: true,
+  categories: { select: { id: true, name: true, slug: true }, orderBy: { name: 'asc' as const } },
 } satisfies Prisma.StoreSelect;
 
 export async function listStores({ page, limit, keyword }: StoreListQuery) {
@@ -37,21 +38,40 @@ export async function findStoreBySlug(slug: string) {
 
 const privateStoreSelect = { ...publicStoreSelect, ownerId: true } satisfies Prisma.StoreSelect;
 
+function slugBase(name: string) {
+  return name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 160).replace(/-+$/g, '') || 'store';
+}
+
+const isUniqueConflict = (error: unknown) =>
+  typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002';
+
+async function checkCategories(categoryIds: string[]) {
+  const found = await prisma.storeCategory.count({ where: { id: { in: categoryIds } } });
+  if (found !== categoryIds.length) throw new AppError(400, 'INVALID_STORE_CATEGORIES', 'One or more store categories do not exist');
+}
+
 export async function createStore(actor: PublicUser, data: CreateStoreInput) {
   if (actor.role !== 'MERCHANT' && actor.role !== 'ADMIN') {
     throw new AppError(403, 'FORBIDDEN', 'Only merchants can create stores');
   }
-  try {
-    return await prisma.store.create({
-      data: { ...data, ownerId: actor.id, status: 'PENDING_REVIEW' },
-      select: privateStoreSelect,
-    });
-  } catch (error) {
-    if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002') {
-      throw new AppError(409, 'STORE_SLUG_IN_USE', 'Store slug is already in use');
+  await checkCategories(data.categoryIds);
+  const base = slugBase(data.name);
+  for (let suffix = 0; suffix < 100; suffix += 1) {
+    const slug = suffix === 0 ? base : `${base.slice(0, 180)}-${suffix + 1}`;
+    try {
+      return await prisma.store.create({
+        data: {
+          name: data.name, slug, description: data.description, logoUrl: data.logoUrl, bannerUrl: data.bannerUrl,
+          ownerId: actor.id, status: 'PENDING_REVIEW', categories: { connect: data.categoryIds.map((id) => ({ id })) },
+        },
+        select: privateStoreSelect,
+      });
+    } catch (error) {
+      if (!isUniqueConflict(error)) throw error;
     }
-    throw error;
   }
+  throw new AppError(409, 'STORE_SLUG_UNAVAILABLE', 'Could not generate a unique store slug');
 }
 
 export async function listManagedStores(actor: PublicUser) {
@@ -71,14 +91,50 @@ export async function updateManagedStore(actor: PublicUser, id: string, data: Up
   if (actor.role !== 'ADMIN' && store.status === 'SUSPENDED') {
     throw new AppError(409, 'STORE_SUSPENDED', 'Suspended stores cannot be edited');
   }
+  if (data.categoryIds) await checkCategories(data.categoryIds);
+  const { categoryIds, ...fields } = data;
+  return prisma.store.update({
+    where: { id }, data: {
+      ...fields, ...(categoryIds ? { categories: { set: categoryIds.map((categoryId) => ({ id: categoryId })) } } : {}),
+      ...(actor.role === 'MERCHANT' ? { status: 'PENDING_REVIEW' as const } : {}),
+    }, select: privateStoreSelect,
+  });
+}
+
+export async function listStoreCategories() {
+  return prisma.storeCategory.findMany({ orderBy: [{ name: 'asc' }, { id: 'asc' }], select: { id: true, name: true, slug: true } });
+}
+
+export async function createStoreCategory(actor: PublicUser, data: CreateStoreCategoryInput) {
+  if (actor.role !== 'ADMIN') throw new AppError(403, 'FORBIDDEN', 'Only admins can manage store categories');
   try {
-    return await prisma.store.update({
-      where: { id }, data: { ...data, ...(actor.role === 'MERCHANT' ? { status: 'PENDING_REVIEW' as const } : {}) },
-      select: privateStoreSelect,
-    });
+    return await prisma.storeCategory.create({ data, select: { id: true, name: true, slug: true } });
   } catch (error) {
-    if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002') {
-      throw new AppError(409, 'STORE_SLUG_IN_USE', 'Store slug is already in use');
+    if (isUniqueConflict(error)) throw new AppError(409, 'STORE_CATEGORY_EXISTS', 'Category name or slug is already in use');
+    throw error;
+  }
+}
+
+export async function updateStoreCategory(actor: PublicUser, id: string, data: UpdateStoreCategoryInput) {
+  if (actor.role !== 'ADMIN') throw new AppError(403, 'FORBIDDEN', 'Only admins can manage store categories');
+  try {
+    return await prisma.storeCategory.update({ where: { id }, data, select: { id: true, name: true, slug: true } });
+  } catch (error) {
+    if (isUniqueConflict(error)) throw new AppError(409, 'STORE_CATEGORY_EXISTS', 'Category name or slug is already in use');
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2025') {
+      throw new AppError(404, 'STORE_CATEGORY_NOT_FOUND', 'Store category not found');
+    }
+    throw error;
+  }
+}
+
+export async function deleteStoreCategory(actor: PublicUser, id: string) {
+  if (actor.role !== 'ADMIN') throw new AppError(403, 'FORBIDDEN', 'Only admins can manage store categories');
+  try {
+    await prisma.storeCategory.delete({ where: { id } });
+  } catch (error) {
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2025') {
+      throw new AppError(404, 'STORE_CATEGORY_NOT_FOUND', 'Store category not found');
     }
     throw error;
   }

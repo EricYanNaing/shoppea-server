@@ -96,7 +96,7 @@ npm run prisma:generate
 
 `migrate dev` is for development only and can request a reset when it detects drift. Do not approve a reset of a database containing valuable data. Production uses reviewed migrations via `prisma:deploy`. No migration command runs as part of tests, build, or server startup.
 
-Store onboarding uses `PENDING_REVIEW` as the default status. Existing `DRAFT` stores migrate to `PENDING_REVIEW`. Merchants can create stores and edit their own store details; editing a store resubmits it for review. Only admins can activate or suspend stores. Public listing and detail endpoints return only ACTIVE stores. Merchants see only stores they own, while admins can see all stores through the management endpoint.
+Store onboarding uses `PENDING_REVIEW` as the default status. Existing `DRAFT` stores migrate to `PENDING_REVIEW`. Merchants submit a store name and one or more existing category IDs; the server generates a stable unique slug from the name. Editing a store name does not change its slug. Merchants can edit their own details; editing resubmits the store for review. Only admins can activate or suspend stores. Public listing and detail endpoints return only ACTIVE stores. Merchants see only stores they own, while admins can see all stores through the management endpoint. Store categories are admin-managed and stores can belong to multiple categories.
 
 ## Commands
 
@@ -117,14 +117,18 @@ Generate the client once before first testing or type checking (`npm run prisma:
 | --- | --- | --- |
 | GET | /health | process liveness |
 | GET | /api/v1/stores | paginated ACTIVE stores |
+| GET | /api/v1/stores/categories | available store categories |
 | GET | /api/v1/stores/:slug | one ACTIVE store or STORE_NOT_FOUND |
 | GET | /api/v1/stores/me | authenticated merchant's stores; admin sees all stores |
 | POST | /api/v1/stores | merchant creates a PENDING_REVIEW store |
 | GET | /api/v1/stores/:id/manage | owner or admin reads a store, including its status |
 | PATCH | /api/v1/stores/:id/manage | owner edits details (resubmits); admin edits details |
 | PATCH | /api/v1/stores/:id/review | admin sets status to ACTIVE or SUSPENDED |
+| POST | /api/v1/stores/categories | admin creates a category |
+| PATCH | /api/v1/stores/categories/:id | admin updates a category |
+| DELETE | /api/v1/stores/categories/:id | admin deletes a category and detaches it from stores |
 
-All store writes require authentication. Store creation is limited to MERCHANT and ADMIN roles. Store owners are enforced in the service layer; IDs and status are never accepted as merchant-controlled create/update fields. Admin review is ADMIN-only. Public reads remain limited to ACTIVE stores. All other routes return 404.
+All store writes require authentication. Store creation is limited to MERCHANT and ADMIN roles. Store owners are enforced in the service layer; slugs are server-generated and status is never accepted as merchant-controlled create/update fields. Category management is ADMIN-only. Admin review is ADMIN-only. Public store reads remain limited to ACTIVE stores. All other routes return 404.
 
 ```sh
 curl 'http://localhost:3000/health'
@@ -144,7 +148,7 @@ List response for no matches (200):
 {"success":true,"message":"Stores retrieved successfully","data":[],"meta":{"page":1,"limit":10,"total":0,"totalPages":0}}
 ```
 
-A successful detail response (200) uses `message: "Store retrieved successfully"` and a single Store object as `data`. Public Store objects contain id, name, slug, description, logoUrl, bannerUrl, status, createdAt and updatedAt; no owner relation, email, ownerId or password hash is returned. Dates serialize as ISO strings.
+A successful detail response (200) uses `message: "Store retrieved successfully"` and a single Store object as `data`. Public Store objects contain id, name, slug, description, logoUrl, bannerUrl, status, categories, createdAt and updatedAt; no owner relation, email, ownerId or password hash is returned. Dates serialize as ISO strings.
 
 Missing, PENDING_REVIEW, or SUSPENDED detail response (404):
 

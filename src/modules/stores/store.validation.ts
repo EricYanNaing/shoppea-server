@@ -19,11 +19,11 @@ export const storeSlugSchema = z.object({
 });
 
 export const storeIdParamsSchema = z.object({ id: z.string().trim().min(1).max(191) }).strict();
+export const categoryIdParamsSchema = z.object({ id: z.string().trim().min(1).max(191) }).strict();
 
 const storeFields = {
   name: z.string().trim().min(2).max(191).optional(),
-  slug: z.string().trim().toLowerCase().min(1).max(191)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use lowercase letters, numbers and single hyphens').optional(),
+  categoryIds: z.array(z.string().trim().min(1).max(191)).min(1).max(10).optional(),
   description: z.string().trim().max(10000).nullable().optional(),
   logoUrl: z.string().url().max(2000).nullable().optional(),
   bannerUrl: z.string().url().max(2000).nullable().optional(),
@@ -31,12 +31,22 @@ const storeFields = {
 
 export const createStoreSchema = z.object({
   name: z.string().trim().min(2).max(191),
-  slug: z.string().trim().toLowerCase().min(1).max(191)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use lowercase letters, numbers and single hyphens'),
+  categoryIds: z.array(z.string().trim().min(1).max(191)).min(1).max(10).refine((ids) => new Set(ids).size === ids.length, 'Category IDs must be unique'),
   description: z.string().trim().max(10000).nullable().optional(),
   logoUrl: z.string().url().max(2000).nullable().optional(),
   bannerUrl: z.string().url().max(2000).nullable().optional(),
 }).strict();
+
+export const createStoreCategorySchema = z.object({
+  name: z.string().trim().min(2).max(191),
+  slug: z.string().trim().toLowerCase().min(1).max(191)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use lowercase letters, numbers and single hyphens'),
+}).strict();
+
+export const updateStoreCategorySchema = createStoreCategorySchema.partial().strict().refine(
+  (data) => data.name !== undefined || data.slug !== undefined,
+  { message: 'At least one field must be provided' },
+);
 
 export const updateStoreSchema = z.object(storeFields).strict().refine(
   (data) => Object.values(data).some((value) => value !== undefined),
@@ -51,3 +61,5 @@ export type StoreIdParams = z.infer<typeof storeIdParamsSchema>;
 export type CreateStoreInput = z.infer<typeof createStoreSchema>;
 export type UpdateStoreInput = z.infer<typeof updateStoreSchema>;
 export type ReviewStoreInput = z.infer<typeof reviewStoreSchema>;
+export type CreateStoreCategoryInput = z.infer<typeof createStoreCategorySchema>;
+export type UpdateStoreCategoryInput = z.infer<typeof updateStoreCategorySchema>;
