@@ -9,7 +9,13 @@ const positiveInteger = (fallback: number, max: number) => z.string()
 
 export const roleSchema = z.enum(['CUSTOMER', 'MERCHANT', 'ADMIN']);
 
+const field = z.string().trim().min(1).max(191);
 export const updateMeSchema = z.object({
+  delivery: z.strictObject({
+    phone: z.string().trim().max(28).refine(v => !v || (/^\+?[0-9 ()-]+$/.test(v) && /^\d{7,15}$/.test(v.replace(/\D/g, '')))),
+    address: z.strictObject({ street: field, city: field, country: field,
+      region: z.string().trim().max(191), postalCode: z.string().trim().max(191) }).nullable(),
+  }).optional(),
   name: z.string().trim().min(3).max(191).optional(),
   email: z.string().trim().toLowerCase().email().max(191).optional(),
   currentPassword: passwordSchema.optional(),
@@ -21,7 +27,7 @@ export const updateMeSchema = z.object({
   const hasNewPassword = data.newPassword !== undefined;
   const hasConfirmPassword = data.confirmPassword !== undefined;
 
-  if (!hasName && !hasEmail && !hasNewPassword) {
+  if (!data.delivery && !hasName && !hasEmail && !hasNewPassword) {
     ctx.addIssue({
       code: 'custom',
       message: 'At least one field (name, email, or newPassword) must be provided',

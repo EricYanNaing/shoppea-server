@@ -1,3 +1,5 @@
+import { uploadRouter } from './modules/uploads/upload.routes.js';
+import { cartRouter } from './modules/cart/cart.routes.js';
 import express from 'express';
 import { storeRouter } from './modules/stores/store.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
@@ -26,6 +28,8 @@ app.get('/health', (_req, res) => {
 });
 app.use('/api/v1/stores', storeRouter);
 app.use('/api/v1/products', productRouter);
+app.use('/api/v1/uploads', uploadRouter);
+app.use('/api/v1/cart', cartRouter);
 app.use('/api/v1/orders', orderRouter);
 app.use('/api/v1/auth', authRouter);
 app.use('/api/v1/users', userRouter);

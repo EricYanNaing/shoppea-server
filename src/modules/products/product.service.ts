@@ -9,7 +9,7 @@ import type {
   ProductReviewInput, SaleUpdateInput, StockAdjustmentInput, UpdateProductContentInput, VariantCreateInput, VariantUpdateInput,
 } from './product.validation.js';
 
-const productSelect = {
+export const productSelect = {
   id: true, storeId: true, name: true, slug: true, description: true, priceMinor: true, currency: true,
   mainImageUrl: true, galleryImageUrls: true, discountPercent: true, saleStartsAt: true, saleEndsAt: true,
   status: true, createdAt: true, updatedAt: true,
@@ -26,7 +26,7 @@ const productSelect = {
 const privateProductSelect = { ...productSelect, store: { select: { ownerId: true } } } satisfies Prisma.ProductSelect;
 type ProductRecord = Prisma.ProductGetPayload<{ select: typeof productSelect }>;
 
-function serializeProduct<T extends ProductRecord>(product: T, isPrivate = false) {
+export function serializeProduct<T extends ProductRecord>(product: T, isPrivate = false) {
   const pricing = productPricing(product, Date.now());
   const variants = product.variants.map((variant) => {
     return {
@@ -271,7 +271,15 @@ export async function archiveProduct(actor: PublicUser, id: string) {
 }
 
 export async function listProductCategories() {
-  return prisma.productCategory.findMany({ orderBy: [{ name: 'asc' }, { id: 'asc' }], select: { id: true, name: true, slug: true } });
+  const rows = await prisma.productCategory.findMany({
+    orderBy: [{ name: 'asc' }, { id: 'asc' }],
+    select: { id: true, name: true, slug: true, products: {
+      where: { status: 'ACTIVE', store: { status: 'ACTIVE' } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 1, select: { mainImageUrl: true },
+    } },
+  });
+  return rows.map(({ products, ...category }) => ({ ...category, cover: products[0]?.mainImageUrl }));
+
 }
 
 export async function createProductCategory(actor: PublicUser, data: ProductCategoryInput) {

@@ -14,6 +14,11 @@ import type {
 const hasPrismaCode = (error: unknown, code: string): boolean =>
   typeof error === 'object' && error !== null && 'code' in error && error.code === code;
 
+export async function getDelivery(id: string) {
+  const { delivery } = await prisma.user.findUniqueOrThrow({ where: { id }, select: { delivery: true } });
+  return delivery ?? { phone: '', address: null };
+}
+
 export async function findUserById(id: string): Promise<PublicUser | null> {
   return prisma.user.findUnique({ where: { id }, select: publicUserSelect });
 }
@@ -50,7 +55,7 @@ export async function updateOwnProfile(
     try {
       const user = await prisma.user.update({
         where: { id: userId },
-        data: { name: data.name },
+        data: { name: data.name, delivery: data.delivery },
         select: publicUserSelect,
       });
       return { user, sessionRevoked: false };
@@ -100,6 +105,7 @@ export async function updateOwnProfile(
       }
 
       const updateData: Prisma.UserUpdateInput = {
+        delivery: data.delivery,
         ...(data.name !== undefined ? { name: data.name } : {}),
         ...(isChangingEmail ? { email: data.email! } : {}),
         ...(nextPasswordHash !== undefined ? { passwordHash: nextPasswordHash } : {}),

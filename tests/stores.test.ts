@@ -122,7 +122,7 @@ describe('store detail', () => {
     await request(app)[method](path).expect(401);
     const token = jwt.sign({ id: 'owner', sessionVersion: 1 }, env.JWT_SECRET, { expiresIn: '5m' });
     vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
-      id: 'owner', name: 'Owner', email: 'owner@example.com', role: 'MERCHANT', passwordHash: '',
+      delivery:null, cartVersion:0, id: 'owner', name: 'Owner', email: 'owner@example.com', role: 'MERCHANT', passwordHash: '',
       createdAt: date, updatedAt: date, sessionVersion: 1,
     });
     await request(app)[method](path).set('Cookie', 'accessToken=' + token).expect(404);

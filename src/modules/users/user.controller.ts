@@ -3,7 +3,7 @@ import type { AuthenticatedLocals } from '../../middleware/auth.middleware.js';
 import { apiResponse } from '../../utils/api-response.js';
 import { clearAuthCookies } from '../../utils/cookies.js';
 import {
-  adminDeleteUser,
+  getDelivery, adminDeleteUser,
   adminResetUserPassword,
   adminUpdateUser,
   getUserByIdOrThrow,
@@ -17,6 +17,10 @@ import type {
   UserIdParams,
   UserListQuery,
 } from './user.validation.js';
+
+export const getMyDelivery: RequestHandler = async (_req, res) => {
+  res.json(apiResponse('Delivery retrieved', await getDelivery(res.locals.user.id)));
+};
 
 export const getMe: RequestHandler = async (_req, res) => {
   const { user } = res.locals as AuthenticatedLocals;

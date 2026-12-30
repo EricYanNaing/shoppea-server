@@ -4,7 +4,7 @@ import { requireRole } from '../../middleware/role.middleware.js';
 import { validate } from '../../middleware/validate.middleware.js';
 import {
   deleteUserById,
-  getMe,
+  getMe, getMyDelivery,
   getUserById,
   getUsers,
   resetUserPasswordById,
@@ -25,6 +25,7 @@ export const userRouter = Router();
 userRouter.use(requireAuth);
 
 // Self-service routes (must be registered before /:id).
+userRouter.get('/me/delivery', getMyDelivery);
 userRouter.get('/me', getMe);
 userRouter.patch('/me', validate(updateMeSchema, 'body'), updateMe);
 

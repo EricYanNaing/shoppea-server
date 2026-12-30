@@ -35,6 +35,9 @@ enum StockMovementType {
 }
 
 model User {
+  delivery Json?
+  cartVersion Int @default(0)
+  cartItems CartItem[]
   id             String         @id @default(cuid())
   name           String
   email          String         @unique
@@ -124,6 +127,7 @@ model ProductCategory {
 }
 
 model ProductVariant {
+  cartItems CartItem[]
   id           String      @id @default(cuid())
   productId    String
   product      Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
@@ -273,4 +277,17 @@ model OrderStatusHistory {
   createdAt     DateTime      @default(now())
 
   @@index([orderId, createdAt, id])
+}
+
+model CartItem {
+  customerId String
+  customer   User @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  variantId  String
+  variant    ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  quantity   Int
+  selected   Boolean
+  position   Int
+
+  @@id([customerId, variantId])
+  @@index([variantId])
 }

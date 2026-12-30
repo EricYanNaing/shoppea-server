@@ -163,6 +163,10 @@ export async function submitCheckout(actor: PublicUser, input: CheckoutInput) {
         select: catalogSelect,
       });
       const { totalMinor, orders } = splitOrders(customerId, input, variants, Date.now());
+      const removed = await tx.cartItem.deleteMany({
+        where: { customerId, OR: input.items.map(({ variantId, quantity }) => ({ variantId, quantity })) },
+      });
+      if (removed.count) await tx.user.update({ where: { id: customerId }, data: { cartVersion: { increment: 1 } } });
       return tx.checkout.create({
         data: { customerId, idempotencyKey, requestHash, totalMinor, currency, orders: { create: orders } },
         select: checkoutSelect,
