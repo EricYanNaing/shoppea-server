@@ -1,3 +1,4 @@
+import { acceptance } from '../policies/policy.service.js';
 import { contactSelection, lockStore } from '../store-contacts/store-contact.service.js';
 import { prisma } from '../../config/database.js';
 import { Prisma } from '../../generated/prisma/client.js';
@@ -67,6 +68,7 @@ export async function createStore(actor: PublicUser, data: CreateStoreInput) {
         data: {
           name: data.name, slug, description: data.description, logoUrl: data.logoUrl, bannerUrl: data.bannerUrl,
           contacts: { create: data.contacts },
+          policyAcceptances: { create: { userId: actor.id, ...acceptance('MERCHANT', data.policy) } },
           ownerId: actor.id, status: 'PENDING_REVIEW', categories: { connect: data.categoryIds.map((id) => ({ id })) },
         },
         select: privateStoreSelect,

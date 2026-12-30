@@ -1,3 +1,4 @@
+import { acceptance } from '../policies/policy.service.js';
 import { createHash, randomBytes } from 'node:crypto';
 import QRCode from 'qrcode';
 import { contactSelection } from '../store-contacts/store-contact.service.js';
@@ -170,7 +171,7 @@ export async function submitCheckout(actor: PublicUser, input: CheckoutInput) {
       });
       if (removed.count) await tx.user.update({ where: { id: customerId }, data: { cartVersion: { increment: 1 } } });
       return tx.checkout.create({
-        data: { customerId, idempotencyKey, requestHash, totalMinor, currency, orders: { create: orders } },
+        data: { customerId, idempotencyKey, requestHash, totalMinor, currency, policyAcceptances: { create: { userId: customerId, ...acceptance('CHECKOUT', input.policy) } }, orders: { create: orders } },
         select: checkoutSelect,
       });
     }, { isolationLevel: 'RepeatableRead' });

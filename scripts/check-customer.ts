@@ -36,7 +36,7 @@ for(const slug of ['wave-audio-studio','second-hand-studio']){
 }
 const email='shoppea-qa-'+randomUUID()+'@example.invalid',password=randomUUID();
 const login={email,password};
-await api('/auth/register','POST',{...login,confirmPassword:password,name:'Test Shopper'},201);
+await api('/auth/register','POST',{...login,policy:{ version: '1.0', accepted: true, language: 'en', adult: true, privacyAcknowledged: true } as const,confirmPassword:password,name:'Test Shopper'},201);
 await api('/auth/login','POST',login);
 const name='Sample Customer',phone='+66000000000',address={street:'1 Example Lane',city:'Bangkok',country:'Thailand',region:'',postalCode:''};
 await api('/users/me','PATCH',{name,delivery:{phone,address}});
@@ -48,7 +48,7 @@ await api('/auth/refresh','POST');
 assert.equal((await api('/auth/me')).name,name);
 assert.deepEqual(await api('/users/me/delivery'),{address,phone});
 assert.equal((await api('/cart')).lines.length,2);
-const payload={idempotencyKey:randomUUID(),currency:'THB',items,delivery:{name,phone,...address}};
+const payload={policy:{ version: '1.0', accepted: true, language: 'en' } as const,idempotencyKey:randomUUID(),currency:'THB',items,delivery:{name,phone,...address}};
 const checkout=await api('/orders/checkout','POST',payload,201);
 assert.equal(checkout.orders.length,2);
 assert.equal((await api('/orders/checkout','POST',payload)).id,checkout.id);

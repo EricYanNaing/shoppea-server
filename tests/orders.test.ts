@@ -21,7 +21,7 @@ const variants = ['one', 'two', 'one'].map((storeId, i) => ({
   },
 }));
 const input = checkoutSchema.parse({
-  idempotencyKey: randomUUID(), delivery, currency: 'THB', shipping: { two: 'express' },
+  idempotencyKey: randomUUID(), delivery, policy: { version: '1.0', accepted: true, language: 'en' } as const, currency: 'THB', shipping: { two: 'express' },
   items: variants.map((v, i) => ({ variantId: v.id, quantity: 2, unitPriceMinor: i ? 750 : 1500 })),
 });
 

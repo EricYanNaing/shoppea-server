@@ -45,7 +45,7 @@ try {
     } });
   }
   const input = {
-    idempotencyKey: key, currency: 'THB',
+    policy: { version: '1.0', accepted: true, language: 'en' } as const, idempotencyKey: key, currency: 'THB',
     delivery: { name: 'Alex', phone: '+6612345678', street: 'Main', city: 'Bangkok', country: 'Thailand' },
     shipping: { [merchant]: 'express' },
     items: [merchant + 'a', merchant + 'b', other + 'a'].map(variantId => ({
@@ -58,6 +58,14 @@ try {
   assert.deepEqual(first.body.data, second.body.data);
   const checkout = first.body.data;
   assert.equal(checkout.orders.length, 2);
+  const records = await prisma.policyAcceptance.findMany({ where: { checkoutId: checkout.id } });
+  assert.equal(records.length, 1);
+  assert.equal(records[0]?.userId, customer);
+  assert.deepEqual(records[0]?.documents, ['terms', 'returns']);
+  await request(app).get('/api/v1/policies/me').set('Cookie', cookie(customer)).expect(200)
+    .expect(res => assert.equal(res.body.data[0].id, records[0]?.id));
+  await request(app).get('/api/v1/policies/me').set('Cookie', cookie(merchant)).expect(200)
+    .expect(res => assert.deepEqual(res.body.data, []));
   for (const order of checkout.orders) assert.equal(order.store.contacts[0].isPrimary, true);
   assert.equal(checkout.totalMinor, 36800);
   const [a, b] = checkout.orders;

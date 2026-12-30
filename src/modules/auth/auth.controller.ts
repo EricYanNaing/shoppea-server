@@ -14,7 +14,7 @@ import {
 } from '../../utils/cookies.js';
 
 export const register: RequestHandler = async (req, res) => {
-  const result = await registerService(req.body as z.infer<typeof RegisterParamsSchema>);
+  const result = await registerService(res.locals.body as z.infer<typeof RegisterParamsSchema>);
   res.status(201).json(apiResponse('Register successfully', result));
 };
 

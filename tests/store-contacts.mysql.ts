@@ -24,11 +24,14 @@ try {
   }
   const category = await prisma.storeCategory.create({ data: { name: key, slug: key } });
   const owner = cookie('MERCHANT');
-  const shop = { name: key, categoryIds: [category.id] };
+  const shop = { policy: { version: '1.0', accepted: true, language: 'en', adult: true, privacyAcknowledged: true } as const, name: key, categoryIds: [category.id] };
   const link = { platform: 'TELEGRAM', url: 'https://t.me/example1' };
   const submit = (data: object) => request(app).post(api).set('Cookie', owner).send(data);
   await submit(shop).expect(400);
   const { body: { data } } = await submit({ ...shop, contacts: [link] }).expect(201);
+  const record = await prisma.policyAcceptance.findFirstOrThrow({ where: { storeId: data.id } });
+  assert.equal(record.userId, key + 'MERCHANT');
+  assert.deepEqual(record.documents, ['terms', 'privacy', 'merchant', 'prohibited']);
   const path = api + '/' + data.id + '/contacts';
   const review = (status: string) => request(app).patch(api + '/' + data.id + '/review')
     .set('Cookie', cookie('ADMIN')).send({ status }).expect(200);

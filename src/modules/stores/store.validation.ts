@@ -1,3 +1,4 @@
+import { accountPolicySchema } from '../policies/policy.validation.js';
 import { contactsSchema } from '../store-contacts/store-contact.validation.js';
 import { z } from 'zod';
 
@@ -33,6 +34,7 @@ const storeFields = {
 };
 
 export const createStoreSchema = z.object({
+  policy: accountPolicySchema,
   contacts: contactsSchema,
   name: z.string().trim().min(2).max(191),
   categoryIds: z.array(z.string().trim().min(1).max(191)).min(1).max(10).refine((ids) => new Set(ids).size === ids.length, 'Category IDs must be unique'),

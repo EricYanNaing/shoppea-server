@@ -1,3 +1,4 @@
+import { policyRouter } from './modules/policies/policy.routes.js';
 import { uploadRouter } from './modules/uploads/upload.routes.js';
 import { cartRouter } from './modules/cart/cart.routes.js';
 import express from 'express';
@@ -26,6 +27,7 @@ app.use(express.json({ limit: '100kb' }));
 app.get('/health', (_req, res) => {
   res.status(200).json(apiResponse('Server is running', { status: 'ok' }));
 });
+app.use('/api/v1/policies', policyRouter);
 app.use('/api/v1/stores', storeRouter);
 app.use('/api/v1/products', productRouter);
 app.use('/api/v1/uploads', uploadRouter);

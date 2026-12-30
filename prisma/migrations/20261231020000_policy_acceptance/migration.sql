@@ -1,0 +1,20 @@
+CREATE TABLE `PolicyAcceptance` (
+  `id` VARCHAR(191) NOT NULL,
+  `userId` VARCHAR(191) NOT NULL,
+  `context` ENUM('REGISTRATION','CHECKOUT','MERCHANT') NOT NULL,
+  `version` VARCHAR(32) NOT NULL,
+  `language` VARCHAR(8) NOT NULL,
+  `documents` JSON NOT NULL,
+  `adultConfirmed` BOOLEAN NULL,
+  `privacyAcknowledged` BOOLEAN NULL,
+  `acceptedAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `checkoutId` VARCHAR(191) NULL,
+  `storeId` VARCHAR(191) NULL,
+  PRIMARY KEY (`id`),
+  INDEX `PolicyAcceptance_userId_acceptedAt_idx` (`userId`, `acceptedAt`),
+  UNIQUE INDEX `PolicyAcceptance_checkoutId_version_key` (`checkoutId`,`version`),
+  UNIQUE INDEX `PolicyAcceptance_storeId_version_key` (`storeId`,`version`),
+  CONSTRAINT `PolicyAcceptance_userId_fkey` FOREIGN KEY (`userId`) REFERENCES `User`(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `PolicyAcceptance_checkoutId_fkey` FOREIGN KEY (`checkoutId`) REFERENCES `Checkout`(`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `PolicyAcceptance_storeId_fkey` FOREIGN KEY (`storeId`) REFERENCES `Store`(`id`) ON DELETE SET NULL ON UPDATE CASCADE
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

@@ -1,3 +1,4 @@
+import { policySchema } from '../policies/policy.validation.js';
 import { z } from 'zod';
 import { OrderStatus } from '../../generated/prisma/enums.js';
 
@@ -10,6 +11,7 @@ const line = z.strictObject({
 });
 
 export const checkoutSchema = z.strictObject({
+  policy: policySchema,
   idempotencyKey: z.uuid().toLowerCase(),
   currency: z.string().regex(/^[A-Z]{3}$/),
   items: z.array(line).min(1).max(100).refine(

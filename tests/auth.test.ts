@@ -174,11 +174,12 @@ describe('registration safe result', () => {
     vi.mocked(prisma.user.create<{
       data: { name: string; email: string; passwordHash: string }; select: typeof publicUserSelect;
     }>).mockResolvedValueOnce(user);
-    const result = await registerService({ name: user.name, email: user.email, password, confirmPassword: password });
+    const result = await registerService({ policy: { version: '1.0', accepted: true, language: 'en', adult: true, privacyAcknowledged: true } as const, name: user.name, email: user.email, password, confirmPassword: password });
     expect(result).toEqual(user);
     expect(result).not.toHaveProperty('passwordHash');
     expect(prisma.user.create).toHaveBeenCalledWith({
-      data: { name: user.name, email: user.email, passwordHash: expect.any(String) },
+      data: { name: user.name, email: user.email, passwordHash: expect.any(String),
+        policyAcceptances: { create: { context: 'REGISTRATION', adultConfirmed: true, privacyAcknowledged: true, version: '1.0', language: 'en', documents: ['terms','privacy'] } } },
       select: publicUserSelect,
     });
     const args = vi.mocked(prisma.user.create).mock.calls[0]?.[0];

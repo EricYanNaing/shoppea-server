@@ -5,7 +5,7 @@ import { sampleContacts } from '../scripts/sample-contacts.js';
 
 const page = { platform: 'FACEBOOK', url: 'https://www.facebook.com/shoppea/' };
 const chat = { platform: 'MESSENGER', url: 'https://m.me/shoppea' };
-const shop = { name: 'Test shop', categoryIds: ['one'] };
+const shop = { policy: { version: '1.0', accepted: true, language: 'en', adult: true, privacyAcknowledged: true } as const, name: 'Test shop', categoryIds: ['one'] };
 
 describe('store contact validation', () => {
   it('makes a single link primary and normalizes the domain', () => {

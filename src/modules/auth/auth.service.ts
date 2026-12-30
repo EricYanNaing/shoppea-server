@@ -1,3 +1,4 @@
+import { acceptance } from '../policies/policy.service.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { prisma } from '../../config/database.js';
 import type { Prisma } from '../../generated/prisma/client.js';
@@ -57,6 +58,7 @@ export const registerService = async (params: z.infer<typeof RegisterParamsSchem
       name,
       email,
       passwordHash: hashedPassword,
+      policyAcceptances: { create: acceptance('REGISTRATION', params.policy) },
     },
     select: publicUserSelect,
   });
