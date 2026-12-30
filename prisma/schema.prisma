@@ -76,6 +76,7 @@ model StoreContact {
   id        String          @id @default(cuid())
   storeId   String
   store     Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  displayName String?       @db.VarChar(80)
   platform  ContactPlatform
   url       String          @db.VarChar(320)
   isPrimary Boolean         @default(false)

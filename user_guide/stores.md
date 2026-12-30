@@ -65,8 +65,9 @@ Every new store needs at least one contact. A single link defaults to primary. F
 
 Supported platforms include `FACEBOOK` (page name or profile.php?id=...), `MESSENGER` (m.me), `TELEGRAM` (t.me), `LINE` (line.me or lin.ee), `WHATSAPP` (wa.me with international digits), and `INSTAGRAM` (instagram.com).
 
-Read `contacts` on store list, detail and management responses. Each entry contains `id`, `platform`, `url` and `isPrimary`. The primary appears first. Mutation responses return the updated list.
+Read `contacts` on store list, detail and management responses. Each entry contains `id`, `displayName`, `platform`, `url` and `isPrimary`. The primary appears first. Mutation responses return the updated list.
 
+- Set `displayName` on creation or PATCH to give the channel a customer-facing name (1–80 characters). Send `null` to restore the localized default.
 - POST one contact object to add another link. Include `isPrimary: true` to promote it immediately.
 - PATCH the desired contact with `{"isPrimary":true}` to switch the default atomically. Send `url` or `platform` to edit a link.
 - DELETE a secondary link only. Promote another link before deleting the current primary. Duplicate URLs and deleting a primary return 409.

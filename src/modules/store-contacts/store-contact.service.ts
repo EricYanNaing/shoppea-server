@@ -6,7 +6,7 @@ import type { PublicUser } from '../users/user.types.js';
 import { contactSchema, type ContactEdit, type ContactInput } from './store-contact.validation.js';
 
 export const contactSelection = {
-  select: { id: true, platform: true, url: true, isPrimary: true },
+  select: { id: true, displayName: true, platform: true, url: true, isPrimary: true },
   orderBy: [{ isPrimary: 'desc' }, { id: 'asc' }],
 } satisfies Prisma.Store$contactsArgs;
 
@@ -45,6 +45,7 @@ export async function changeContact(actor: PublicUser, storeId: string, change: 
       await tx.storeContact.delete({ where: { id: change.contactId, storeId } });
     } else {
       const parsed = contactSchema.safeParse({
+        displayName: change.data.displayName === undefined ? current?.displayName : change.data.displayName,
         platform: change.data.platform ?? current?.platform,
         url: change.data.url ?? current?.url,
         isPrimary: rows.length === 0 || (change.data.isPrimary ?? current?.isPrimary ?? false),
@@ -53,7 +54,7 @@ export async function changeContact(actor: PublicUser, storeId: string, change: 
       const data = parsed.data;
       if (rows.some(row => row.id !== current?.id && row.url.toLowerCase() === data.url.toLowerCase()))
         throw new AppError(409, 'CONTACT_EXISTS', 'Store already has this contact');
-      if (current && data.url === current.url && data.platform === current.platform && data.isPrimary === current.isPrimary)
+      if (current && data.displayName === current.displayName && data.url === current.url && data.platform === current.platform && data.isPrimary === current.isPrimary)
         return rows;
       if (data.isPrimary && !current?.isPrimary)
         await tx.storeContact.updateMany({ where: { storeId, isPrimary: true }, data: { isPrimary: false } });

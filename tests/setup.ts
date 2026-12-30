@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 
 // Test-only signing key and database URL. Never use these values outside isolated tests.
+process.env.CORS_ORIGIN = 'http://localhost:5173';
 process.env.JWT_SECRET = 'test-only-jwt-secret-not-for-production-123456789';
 process.env.DATABASE_URL = 'mysql://test:test@127.0.0.1:3306/shoppia_test';
 

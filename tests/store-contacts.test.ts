@@ -12,6 +12,13 @@ describe('store contact validation', () => {
     expect(createStoreSchema.parse({ ...shop, contacts: [page] }).contacts)
       .toEqual([{ ...page, isPrimary: true, url: 'https://facebook.com/shoppea' }]);
   });
+  it('supports custom names, including resetting a name to the default', () => {
+    expect(contactSchema.parse({ ...page, displayName: '  Sales  ' }).displayName).toBe('Sales');
+    expect(editContactSchema.parse({ displayName: null })).toEqual({ displayName: null });
+    for (const displayName of ['  ', 'a'.repeat(81), 'a\nb']) {
+      expect(editContactSchema.safeParse({ displayName }).success).toBe(false);
+    }
+  });
   it('permits two different pages on the same platform', () => {
     expect(createStoreSchema.parse({ ...shop, contacts: sampleContacts }).contacts).toEqual(sampleContacts);
   });

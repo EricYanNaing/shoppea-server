@@ -11,7 +11,12 @@ const profiles: Record<ContactPlatform, RegExp> = {
   INSTAGRAM: /^https:\/\/instagram\.com\/[\w.]{1,30}$/,
 };
 
+const displayName = z.string().trim().min(1).max(80)
+  .regex(/^[^\u0000-\u001F\u007F\u202A-\u202E\u2066-\u2069]+$/, 'Use a single line of text')
+  .nullable().optional();
+
 export const contactSchema = z.object({
+  displayName,
   platform: z.enum(ContactPlatform),
   url: z.string().trim().max(320).transform(url => url.replace(/\/$/, '')
     .replace(/^https:\/\/(?:www\.|m\.)(facebook\.com\/)/, 'https://$1')
@@ -32,10 +37,11 @@ export const contactsSchema = z.array(contactSchema).min(1)
 const id = z.string().trim().min(1).max(191);
 export const contactParams = z.object({ id, contactId: id }).strict();
 export const editContactSchema = z.object({
+  displayName,
   platform: z.enum(ContactPlatform).optional(),
   url: z.string().trim().max(320).optional(),
   isPrimary: z.literal(true).optional(),
-}).strict().refine(data => Object.keys(data).length > 0, 'Provide a link, platform or primary selection');
+}).strict().refine(data => Object.keys(data).length > 0, 'Provide a display name, link, platform or primary selection');
 
 export type ContactInput = z.infer<typeof contactSchema>;
 export type ContactEdit = z.infer<typeof editContactSchema>;
