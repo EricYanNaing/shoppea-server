@@ -2,6 +2,11 @@ import 'dotenv/config';
 import { z } from 'zod';
 
 export const envSchema = z.object({
+  EMAIL_PROVIDER: z.enum(['resend', 'gmail']).default('resend'),
+  GMAIL_USER: z.string().trim().toLowerCase().default('shoppeahub97@gmail.com'),
+  GMAIL_CLIENT_ID: z.string().trim().optional(),
+  GMAIL_CLIENT_SECRET: z.string().trim().optional(),
+  GMAIL_REFRESH_TOKEN: z.string().trim().optional(),
   RESEND_API_KEY: z.string().trim().optional(),
   RESEND_FROM: z.string().trim().optional(),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),

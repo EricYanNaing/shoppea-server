@@ -1,5 +1,7 @@
 # Shoppea email verification
 
+For the Gmail alternative see [Gmail setup](gmail.md). Both providers use the same endpoints.
+
 ## Test with one mailbox
 
 1. Sign up at [Resend](https://resend.com/signup) using an inbox you control.
@@ -7,6 +9,7 @@
 3. Set these values in `shoppea-server/.env`. Replace the example key.
 
 ```dotenv
+EMAIL_PROVIDER=resend
 RESEND_API_KEY=re_replace_with_your_key
 RESEND_FROM=onboarding@resend.dev
 ```

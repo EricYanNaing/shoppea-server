@@ -4,7 +4,7 @@ Authentication endpoints are mounted at `/api/v1/auth`. Registration creates a `
 
 ## Workflow
 
-1. [Configure Resend](resend.md), request a code with `POST /registration-code`, then include the emailed code in `POST /register`. See the same guide for password recovery and email changes.
+1. Configure [Gmail](gmail.md) or [Resend](resend.md), request a code with `POST /registration-code`, then include the emailed code in `POST /register`. See the [shared API reference](resend.md#api) for password recovery and email changes.
 2. Log in with `POST /login`; the response sets `accessToken` and `refreshToken` cookies.
 3. Call protected endpoints with those cookies. The access token expires after one hour.
 4. When needed, call `POST /refresh`; the refresh cookie is rotated and new cookies are set.

@@ -7,3 +7,5 @@ src/generated/
 coverage/
 *.log
 .image-migration/
+
+client_secret*.json

@@ -32,7 +32,7 @@ it.each(['en','th','my'])('sends a localized registration code via Resend in %s'
   const message = JSON.parse(String(options?.body));
   expect(message.to).toEqual([email]);
   expect(message.html).toContain('lang="' + language + '"');
-  const code = message.text.split('\n\n')[1];
+  const code = message.text.match(/^\d{6}$/m)?.[0];
   expect(code).toMatch(/^\d{6}$/);
   expect(result.body.data).toBeNull();
   const row = vi.mocked(codes.create).mock.calls[0]![0].data;
