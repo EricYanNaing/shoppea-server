@@ -26,6 +26,7 @@ Authentication endpoints are mounted at `/api/v1/auth`. Registration creates a `
 
 ```json
 {
+  "policy": { "version": "1.0", "language": "en", "accepted": true, "adult": true, "privacyAcknowledged": true },
   "name": "Jamie Example",
   "email": "jamie@example.com",
   "password": "correct-horse-123",

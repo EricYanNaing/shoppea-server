@@ -28,6 +28,7 @@ The merchant submits selected category IDs:
 
 ```json
 {
+  "policy": { "version": "1.0", "language": "en", "accepted": true, "adult": true, "privacyAcknowledged": true },
   "name": "My Fashion Shop",
   "categoryIds": ["category-id-from-list"],
   "description": "Clothing and accessories",

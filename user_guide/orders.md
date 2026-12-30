@@ -8,6 +8,7 @@ Send `POST /checkout` as a customer. Generate one UUID for the checkout attempt 
 
 ```json
 {
+  "policy": { "version": "1.0", "language": "en", "accepted": true },
   "idempotencyKey": "7169fc07-fb65-4c9e-b0ae-64bbea02bfb8",
   "currency": "THB",
   "items": [

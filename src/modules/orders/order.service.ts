@@ -141,7 +141,8 @@ export async function submitCheckout(actor: PublicUser, input: CheckoutInput) {
   const { idempotencyKey, currency } = input;
   const customerId = actor.id;
   const requestHash = createHash('sha256').update(JSON.stringify({
-    ...input, items: [...input.items].sort((a, b) => a.variantId.localeCompare(b.variantId)),
+    // Retries can change UI language without changing the purchase or its original record.
+    ...input, policy: undefined, items: [...input.items].sort((a, b) => a.variantId.localeCompare(b.variantId)),
     shipping: Object.entries(input.shipping).sort(),
   })).digest('hex');
   const previous = () => prisma.checkout.findUnique({

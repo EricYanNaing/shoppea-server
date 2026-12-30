@@ -52,15 +52,17 @@ try {
       variantId, quantity: 1, unitPriceMinor: variantId.endsWith('a') ? 9000 : 10800,
     })),
   };
-  const submit = (body = input) => request(app).post(api + '/checkout').set('Cookie', cookie(customer)).send(body);
+  const submit = (body: object = input) => request(app).post(api + '/checkout').set('Cookie', cookie(customer)).send(body);
   const [first, second] = await Promise.all([submit(), submit()]);
   assert.deepEqual([first.status, second.status].sort(), [200, 201]);
   assert.deepEqual(first.body.data, second.body.data);
   const checkout = first.body.data;
   assert.equal(checkout.orders.length, 2);
+  await submit({ ...input, policy: { ...input.policy, language: 'th' } }).expect(200);
   const records = await prisma.policyAcceptance.findMany({ where: { checkoutId: checkout.id } });
   assert.equal(records.length, 1);
   assert.equal(records[0]?.userId, customer);
+  assert.equal(records[0]?.language, 'en');
   assert.deepEqual(records[0]?.documents, ['terms', 'returns']);
   await request(app).get('/api/v1/policies/me').set('Cookie', cookie(customer)).expect(200)
     .expect(res => assert.equal(res.body.data[0].id, records[0]?.id));
