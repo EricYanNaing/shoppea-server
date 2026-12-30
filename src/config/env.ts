@@ -2,6 +2,8 @@ import 'dotenv/config';
 import { z } from 'zod';
 
 export const envSchema = z.object({
+  RESEND_API_KEY: z.string().trim().optional(),
+  RESEND_FROM: z.string().trim().optional(),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   CORS_ORIGIN: z.string().min(1).default('http://localhost:5173'),

@@ -16,7 +16,7 @@ User endpoints are mounted at `/api/v1/users`. Every route requires the authenti
 
 ## Self-service profile workflow
 
-`PATCH /api/v1/users/me` accepts a strict JSON object. Name-only updates do not require a password. Email or password changes require `currentPassword`. Password changes also require matching `newPassword` and `confirmPassword` fields.
+`PATCH /api/v1/users/me` accepts a strict JSON object. Name-only updates do not require a password. Email or password changes require `currentPassword`. Email changes require a six-digit `code` sent to the new inbox through [email verification](resend.md). Password changes also require matching `newPassword` and `confirmPassword` fields.
 
 ```json
 {

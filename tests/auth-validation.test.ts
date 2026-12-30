@@ -6,7 +6,7 @@ import { LoginParamsSchema, RegisterParamsSchema } from '../src/modules/auth/aut
 import { LoginSchema, RegisterSchema } from '../src/modules/auth/auth.validation.js';
 
 const registration = (password: string) => ({
-  policy: { version: '1.0', accepted: true, language: 'en', adult: true, privacyAcknowledged: true } as const, name: 'Test Customer', email: 'customer@example.com', password, confirmPassword: password,
+  code: '123456', policy: { version: '1.0', accepted: true, language: 'en', adult: true, privacyAcknowledged: true } as const, name: 'Test Customer', email: 'customer@example.com', password, confirmPassword: password,
 });
 
 describe('bcrypt password byte boundary', () => {

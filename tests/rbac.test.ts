@@ -1,3 +1,4 @@
+import { mockCode } from './verification-fixture.js';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
@@ -230,6 +231,7 @@ describe('self-service user routes (/api/v1/users/me)', () => {
 
   it('requires currentPassword, normalizes email, checks uniqueness, and supports combined updates via PATCH /me', async () => {
     const currentHash = await bcrypt.hash('my-password', 4);
+    await mockCode('change', merchantUser.email, customerUser);
 
     mockAuthenticatedUser(customerUser);
     const missingCurrent = await request(app)
@@ -248,7 +250,7 @@ describe('self-service user routes (/api/v1/users/me)', () => {
     const wrongPassword = await request(app)
       .patch('/api/v1/users/me')
       .set('Cookie', `accessToken=${signAccessToken(customerUser.id)}`)
-      .send({ email: 'new@example.com', currentPassword: 'wrong-password' });
+      .send({ email: 'new@example.com', code: '123456', currentPassword: 'wrong-password' });
     expect(wrongPassword.status).toBe(401);
     expect(wrongPassword.body.error.code).toBe('INVALID_CREDENTIALS');
     expect(prisma.user.update).not.toHaveBeenCalled();
@@ -262,7 +264,7 @@ describe('self-service user routes (/api/v1/users/me)', () => {
     const unchanged = await request(app)
       .patch('/api/v1/users/me')
       .set('Cookie', `accessToken=${signAccessToken(customerUser.id)}`)
-      .send({ email: '  CUSTOMER@EXAMPLE.COM  ', currentPassword: 'my-password' });
+      .send({ email: '  CUSTOMER@EXAMPLE.COM  ', code: '123456', currentPassword: 'my-password' });
     expect(unchanged.status).toBe(400);
     expect(unchanged.body.error.code).toBe('EMAIL_UNCHANGED');
 
@@ -273,7 +275,7 @@ describe('self-service user routes (/api/v1/users/me)', () => {
     const taken = await request(app)
       .patch('/api/v1/users/me')
       .set('Cookie', `accessToken=${signAccessToken(customerUser.id)}`)
-      .send({ email: merchantUser.email, currentPassword: 'my-password' });
+      .send({ email: merchantUser.email, code: '123456', currentPassword: 'my-password' });
     expect(taken.status).toBe(409);
     expect(taken.body.error.code).toBe('EMAIL_ALREADY_IN_USE');
 
@@ -282,13 +284,15 @@ describe('self-service user routes (/api/v1/users/me)', () => {
       .mockResolvedValueOnce({ id: merchantUser.id, email: merchantUser.email, passwordHash: currentHash } as never)
       .mockResolvedValueOnce(null);
     vi.mocked(prisma.user.update).mockRejectedValueOnce(Object.assign(new Error('Unique violation'), { code: 'P2002' }));
+    await mockCode('change', 'race@example.com', merchantUser);
     const raceConflict = await request(app)
       .patch('/api/v1/users/me')
       .set('Cookie', `accessToken=${signAccessToken(merchantUser.id)}`)
-      .send({ email: 'race@example.com', currentPassword: 'my-password' });
+      .send({ email: 'race@example.com', code: '123456', currentPassword: 'my-password' });
     expect(raceConflict.status).toBe(409);
     expect(raceConflict.body.error.code).toBe('EMAIL_ALREADY_IN_USE');
 
+    await mockCode('change', 'new@example.com', customerUser);
     const updated = { ...customerUser, name: 'Brand New Name', email: 'new@example.com' };
     mockAuthenticatedUser(customerUser);
     vi.mocked(prisma.user.findUnique)
@@ -303,7 +307,7 @@ describe('self-service user routes (/api/v1/users/me)', () => {
       .send({
         name: '  Brand New Name  ',
         email: '  New@Example.COM  ',
-        currentPassword: 'my-password',
+        code: '123456', currentPassword: 'my-password',
         newPassword: 'updated-password',
         confirmPassword: 'updated-password',
       });
@@ -316,6 +320,7 @@ describe('self-service user routes (/api/v1/users/me)', () => {
       data: {
         name: 'Brand New Name',
         email: 'new@example.com',
+        emailVerifiedAt: expect.any(Date),
         passwordHash: expect.any(String),
         sessionVersion: { increment: 1 },
       },

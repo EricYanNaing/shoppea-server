@@ -1,3 +1,4 @@
+import { mockCode } from './verification-fixture.js';
 import { createHash } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import jwt, { type JwtPayload } from 'jsonwebtoken';
@@ -56,7 +57,7 @@ describe('login service', () => {
     expect(typeof result.refreshToken).toBe('string');
     expect(result.refreshToken.length).toBeGreaterThan(20);
     expect(userUpdate).toHaveBeenCalledWith({
-      where: { id: user.id },
+      where: { id: user.id, email: user.email, passwordHash },
       data: { sessionVersion: { increment: 1 } },
       select: { sessionVersion: true },
     });
@@ -174,11 +175,12 @@ describe('registration safe result', () => {
     vi.mocked(prisma.user.create<{
       data: { name: string; email: string; passwordHash: string }; select: typeof publicUserSelect;
     }>).mockResolvedValueOnce(user);
-    const result = await registerService({ policy: { version: '1.0', accepted: true, language: 'en', adult: true, privacyAcknowledged: true } as const, name: user.name, email: user.email, password, confirmPassword: password });
+    await mockCode('register', user.email);
+    const result = await registerService({ code: '123456', policy: { version: '1.0', accepted: true, language: 'en', adult: true, privacyAcknowledged: true } as const, name: user.name, email: user.email, password, confirmPassword: password });
     expect(result).toEqual(user);
     expect(result).not.toHaveProperty('passwordHash');
     expect(prisma.user.create).toHaveBeenCalledWith({
-      data: { name: user.name, email: user.email, passwordHash: expect.any(String),
+      data: { name: user.name, email: user.email, passwordHash: expect.any(String), emailVerifiedAt: expect.any(Date),
         policyAcceptances: { create: { context: 'REGISTRATION', adultConfirmed: true, privacyAcknowledged: true, version: '1.0', language: 'en', documents: ['terms','privacy'] } } },
       select: publicUserSelect,
     });

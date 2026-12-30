@@ -18,6 +18,7 @@ export const updateMeSchema = z.object({
   }).optional(),
   name: z.string().trim().min(3).max(191).optional(),
   email: z.string().trim().toLowerCase().email().max(191).optional(),
+  code: z.string().regex(/^\d{6}$/).optional(),
   currentPassword: passwordSchema.optional(),
   newPassword: passwordSchema.optional(),
   confirmPassword: passwordSchema.optional(),
@@ -26,6 +27,10 @@ export const updateMeSchema = z.object({
   const hasEmail = data.email !== undefined;
   const hasNewPassword = data.newPassword !== undefined;
   const hasConfirmPassword = data.confirmPassword !== undefined;
+
+  if (hasEmail !== (data.code !== undefined)) {
+    ctx.addIssue({ code: 'custom', path: ['code'], message: 'A code is required only for email changes' });
+  }
 
   if (!data.delivery && !hasName && !hasEmail && !hasNewPassword) {
     ctx.addIssue({

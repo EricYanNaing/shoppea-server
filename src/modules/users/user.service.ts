@@ -1,3 +1,4 @@
+import { verifyCode } from '../verification/verification.service.js';
 import bcrypt from 'bcrypt';
 import { prisma } from '../../config/database.js';
 import { Prisma } from '../../generated/prisma/client.js';
@@ -41,8 +42,6 @@ export type UpdateOwnProfileResult = {
 };
 
 // Unified self-service update for name, email, and/or password.
-// Note: email updates currently use currentPassword verification (dev/MVP);
-// swap for a pending-email verification token flow before public production launch.
 export async function updateOwnProfile(
   userId: string,
   data: UpdateMeInput,
@@ -69,7 +68,7 @@ export async function updateOwnProfile(
 
   const existing = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, email: true, passwordHash: true },
+    select: { id: true, email: true, passwordHash: true, sessionVersion: true },
   });
 
   if (!existing) {
@@ -90,11 +89,13 @@ export async function updateOwnProfile(
   }
 
   // Hash before entering the transaction so bcrypt work does not hold a DB lock.
+  const consume = data.email ? await verifyCode('change', data.email, data.code!, existing) : undefined;
   const nextPasswordHash = isChangingPassword ? await bcrypt.hash(data.newPassword!, 10) : undefined;
 
   try {
     const user = await prisma.$transaction(async (tx) => {
       if (isChangingEmail) {
+        await consume!(tx);
         const taken = await tx.user.findUnique({
           where: { email: data.email! },
           select: { id: true },
@@ -107,14 +108,14 @@ export async function updateOwnProfile(
       const updateData: Prisma.UserUpdateInput = {
         delivery: data.delivery,
         ...(data.name !== undefined ? { name: data.name } : {}),
-        ...(isChangingEmail ? { email: data.email! } : {}),
+        ...(isChangingEmail ? { email: data.email!, emailVerifiedAt: new Date() } : {}),
         ...(nextPasswordHash !== undefined ? { passwordHash: nextPasswordHash } : {}),
         // Rotate sessionVersion so active access tokens stop working after credential changes.
         sessionVersion: { increment: 1 },
       };
 
       const updated = await tx.user.update({
-        where: { id: userId },
+        where: { id: userId, sessionVersion: existing.sessionVersion },
         data: updateData,
         select: publicUserSelect,
       });

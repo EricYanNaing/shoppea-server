@@ -8,9 +8,10 @@ export const passwordSchema = z.string().min(6).refine(
 );
 
 export const RegisterParamsSchema = z.object({
+  code: z.string().regex(/^\d{6}$/),
   policy: accountPolicySchema,
     name: z.string().min(3),
-    email: z.string().email(),
+    email: z.string().trim().toLowerCase().email().max(191),
     password: passwordSchema,
     confirmPassword: passwordSchema,
 });

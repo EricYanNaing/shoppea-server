@@ -1,5 +1,8 @@
 # Shoppia — Phase 1 backend
 
+[Set up Resend](user_guide/resend.md) before enabling registration, password recovery or email changes.
+
+
 A multi-vendor marketplace backend with authentication, user management, public ACTIVE-store reads, and merchant store onboarding with admin review.
 
 ## Stack and requirements

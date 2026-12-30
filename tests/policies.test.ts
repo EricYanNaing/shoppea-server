@@ -17,7 +17,7 @@ describe('policy decisions', () => {
       {...policy,privacyAcknowledged:false},{...policy,version:'0.9'},{...policy,language:'xx'},
       {...policy,acceptedAt:'2026-01-01'}, {...policy,userId:'other'}]) {
       await request(app).post('/api/v1/auth/register').send({
-        name:'Customer', email:'customer@example.com', password:'password', confirmPassword:'password', policy:value,
+        code:'123456', name:'Customer', email:'customer@example.com', password:'password', confirmPassword:'password', policy:value,
       }).expect(400);
     }
     expect(prisma.user.create).not.toHaveBeenCalled();

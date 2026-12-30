@@ -1,3 +1,4 @@
+import { verifyCode } from '../verification/verification.service.js';
 import { acceptance } from '../policies/policy.service.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { prisma } from '../../config/database.js';
@@ -51,19 +52,22 @@ export const registerService = async (params: z.infer<typeof RegisterParamsSchem
     throw new AppError(400, 'INVALID_CREDENTIALS', 'Invalid credentials');
   }
 
+  const consume = await verifyCode('register', email, params.code);
   const hashedPassword = await bcrypt.hash(password, 10);
 
-  const user = await prisma.user.create({
-    data: {
-      name,
-      email,
-      passwordHash: hashedPassword,
-      policyAcceptances: { create: acceptance('REGISTRATION', params.policy) },
-    },
-    select: publicUserSelect,
+  return prisma.$transaction(async tx => {
+    await consume(tx);
+    return tx.user.create({
+      data: {
+        name,
+        email,
+        passwordHash: hashedPassword,
+        emailVerifiedAt: new Date(),
+        policyAcceptances: { create: acceptance('REGISTRATION', params.policy) },
+      },
+      select: publicUserSelect,
+    });
   });
-
-  return user;
 };
 
 export const loginService = async (params: z.infer<typeof LoginParamsSchema>) => {
@@ -87,7 +91,7 @@ export const loginService = async (params: z.infer<typeof LoginParamsSchema>) =>
 
   const { sessionVersion, refreshToken } = await prisma.$transaction(async (tx) => {
     const updateUser = await tx.user.update({
-      where: { id: user.id },
+      where: { id: user.id, passwordHash, email },
       data: {
         sessionVersion: { increment: 1 },
       },
