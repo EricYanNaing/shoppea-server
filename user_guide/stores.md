@@ -5,7 +5,7 @@ Store endpoints are mounted at `/api/v1/stores`. Public store reads expose only 
 ## Store lifecycle
 
 ```text
-Merchant submits store + categories -> PENDING_REVIEW -> Admin activates -> ACTIVE
+Merchant submits store + categories + contacts -> PENDING_REVIEW -> Admin activates -> ACTIVE
                                                     Admin suspends an active store -> SUSPENDED
 ```
 
@@ -30,7 +30,11 @@ The merchant submits selected category IDs:
 {
   "name": "My Fashion Shop",
   "categoryIds": ["category-id-from-list"],
-  "description": "Clothing and accessories"
+  "description": "Clothing and accessories",
+  "contacts": [
+    { "platform": "FACEBOOK", "url": "https://www.facebook.com/profile.php?id=61561107354788", "isPrimary": true },
+    { "platform": "FACEBOOK", "url": "https://www.facebook.com/profile.php?id=61582751379834" }
+  ]
 }
 ```
 
@@ -47,10 +51,30 @@ Category slugs are suitable for public filters. Example: `GET /api/v1/stores?cat
 | POST | `/` | Merchant/Admin | Submit a store for review |
 | GET | `/:id/manage` | Owner/Admin | Read store and status |
 | PATCH | `/:id/manage` | Owner/Admin | Edit store profile/categories |
+| POST | `/:id/contacts` | Owner/Admin | Add a contact |
+| PATCH | `/:id/contacts/:contactId` | Owner/Admin | Edit a contact or make it primary |
+| DELETE | `/:id/contacts/:contactId` | Owner/Admin | Remove a secondary contact |
 | PATCH | `/:id/review` | Admin | Set status to `ACTIVE` or `SUSPENDED` |
 | POST | `/categories` | Admin | Create category |
 | PATCH | `/categories/:id` | Admin | Update category |
 | DELETE | `/categories/:id` | Admin | Delete category and detach it from stores |
+
+## Social contacts
+
+Every new store needs at least one contact. A single link defaults to primary. For multiple links mark exactly one with `isPrimary: true`. Multiple pages on the same platform are allowed. The server checks the platform and HTTPS link format. Reviewers should verify that the merchant controls the destination.
+
+Supported platforms include `FACEBOOK` (page name or profile.php?id=...), `MESSENGER` (m.me), `TELEGRAM` (t.me), `LINE` (line.me or lin.ee), `WHATSAPP` (wa.me with international digits), and `INSTAGRAM` (instagram.com).
+
+Read `contacts` on store list, detail and management responses. Each entry contains `id`, `platform`, `url` and `isPrimary`. The primary appears first. Mutation responses return the updated list.
+
+- POST one contact object to add another link. Include `isPrimary: true` to promote it immediately.
+- PATCH the desired contact with `{"isPrimary":true}` to switch the default atomically. Send `url` or `platform` to edit a link.
+- DELETE a secondary link only. Promote another link before deleting the current primary. Duplicate URLs and deleting a primary return 409.
+- Merchant changes put the entire shop back into review. Admins must approve the shop before customers can see the new links. Order and checkout responses expose current links in each order's `store.contacts`, empty while the shop is inactive.
+
+Run `npm run prisma:deploy` before deploying this API. Supply legitimate links for existing stores using the contacts endpoint. On a development or test database only, `node --import tsx scripts/backfill-dev-contacts.ts` adds both example pages to every shop without contacts. It skips shops that have links.
+
+For integration tests set `CONTACT_TEST_DATABASE_URL` to a disposable migrated MySQL database on 127.0.0.1 ending in `_test`. Run `node --import tsx tests/store-contacts.mysql.ts`.
 
 ## Access and frontend behavior
 
@@ -65,7 +89,7 @@ Category slugs are suitable for public filters. Example: `GET /api/v1/stores?cat
 ## Frontend flow
 
 1. Load categories from `GET /categories` and present selectable options.
-2. Submit store name and selected category IDs using `POST /`.
+2. Submit store name, contacts and selected category IDs using `POST /`.
 3. Show the returned generated slug and `PENDING_REVIEW` status in the merchant dashboard.
 4. Poll or refresh `GET /me` to reflect admin approval or suspension.
 5. Once active, the store becomes available at `/api/v1/stores/:slug` and in public category-filtered listings.

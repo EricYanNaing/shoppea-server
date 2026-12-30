@@ -63,7 +63,28 @@ model RefreshToken {
   @@index([userId])
 }
 
+enum ContactPlatform {
+  FACEBOOK
+  MESSENGER
+  TELEGRAM
+  LINE
+  WHATSAPP
+  INSTAGRAM
+}
+
+model StoreContact {
+  id        String          @id @default(cuid())
+  storeId   String
+  store     Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  platform  ContactPlatform
+  url       String          @db.VarChar(320)
+  isPrimary Boolean         @default(false)
+
+  @@unique([storeId, url])
+}
+
 model Store {
+  contacts    StoreContact[]
   id          String      @id @default(cuid())
   ownerId     String
   owner       User        @relation(fields: [ownerId], references: [id], onDelete: Restrict)

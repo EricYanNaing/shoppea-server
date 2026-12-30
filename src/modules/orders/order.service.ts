@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import QRCode from 'qrcode';
+import { contactSelection } from '../store-contacts/store-contact.service.js';
 import { prisma } from '../../config/database.js';
 import { Prisma, type OrderStatus } from '../../generated/prisma/client.js';
 import { AppError } from '../../utils/app-error.js';
@@ -8,6 +9,7 @@ import type { PublicUser } from '../users/user.types.js';
 import type { CheckoutInput, OrderQuery, StatusChange, PaymentChange } from './order.validation.js';
 
 const summary = {
+  store: { select: { contacts: { ...contactSelection, where: { store: { status: 'ACTIVE' } } } } },
   id: true, storeId: true, storeName: true, status: true, paymentStatus: true, currency: true,
   subtotalMinor: true, shippingMinor: true, shippingMethod: true, totalMinor: true,
   createdAt: true, updatedAt: true, expiresAt: true,

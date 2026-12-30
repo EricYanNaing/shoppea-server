@@ -1,3 +1,4 @@
+import { storeContactRouter } from '../store-contacts/store-contact.routes.js';
 import { Router } from 'express';
 import { validate } from '../../middleware/validate.middleware.js';
 import { getStore, getStores } from './store.controller.js';
@@ -15,6 +16,7 @@ storeRouter.get('/:slug', validate(storeSlugSchema, 'params'), getStore);
 
 // Private routes always authenticate before applying role and ownership checks.
 storeRouter.use(requireAuth);
+storeRouter.use('/:id/contacts', storeContactRouter);
 storeRouter.post('/', requireRole('MERCHANT', 'ADMIN'), validate(createStoreSchema, 'body'), postStore);
 storeRouter.post('/categories', requireRole('ADMIN'), validate(createStoreCategorySchema, 'body'), postStoreCategory);
 storeRouter.patch('/categories/:id', requireRole('ADMIN'), validate(storeIdParamsSchema, 'params'), validate(updateStoreCategorySchema, 'body'), patchStoreCategory);

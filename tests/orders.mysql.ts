@@ -33,6 +33,7 @@ try {
   for (const ownerId of [merchant, other]) {
     await prisma.store.create({ data: {
       id: ownerId, ownerId, name: 'Shop ' + ownerId, slug: ownerId, status: 'ACTIVE',
+      contacts: { create: { platform: 'FACEBOOK', url: 'https://facebook.com/testshop', isPrimary: true } },
       products: { create: {
         name: 'Bag', slug: 'bag', priceMinor: 12000, currency: 'THB', discountPercent: 10,
         status: 'ACTIVE', mainImageUrl: 'https://example.com/bag.jpg', galleryImageUrls: [],
@@ -57,6 +58,7 @@ try {
   assert.deepEqual(first.body.data, second.body.data);
   const checkout = first.body.data;
   assert.equal(checkout.orders.length, 2);
+  for (const order of checkout.orders) assert.equal(order.store.contacts[0].isPrimary, true);
   assert.equal(checkout.totalMinor, 36800);
   const [a, b] = checkout.orders;
   assert.equal(a.items.length, 2);

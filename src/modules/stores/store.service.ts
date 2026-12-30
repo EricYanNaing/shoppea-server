@@ -1,3 +1,4 @@
+import { contactSelection, lockStore } from '../store-contacts/store-contact.service.js';
 import { prisma } from '../../config/database.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import { AppError } from '../../utils/app-error.js';
@@ -9,6 +10,7 @@ import { assertOwnerOrAdmin } from '../../utils/authorization.js';
 // Public reads intentionally omit the owner relation and its private fields.
 export const publicStoreSelect = {
   id: true, name: true, slug: true, description: true, logoUrl: true,
+  contacts: contactSelection,
   bannerUrl: true, status: true, createdAt: true, updatedAt: true,
   categories: { select: { id: true, name: true, slug: true }, orderBy: { name: 'asc' as const } },
 } satisfies Prisma.StoreSelect;
@@ -64,6 +66,7 @@ export async function createStore(actor: PublicUser, data: CreateStoreInput) {
       return await prisma.store.create({
         data: {
           name: data.name, slug, description: data.description, logoUrl: data.logoUrl, bannerUrl: data.bannerUrl,
+          contacts: { create: data.contacts },
           ownerId: actor.id, status: 'PENDING_REVIEW', categories: { connect: data.categoryIds.map((id) => ({ id })) },
         },
         select: privateStoreSelect,
@@ -145,7 +148,10 @@ export async function reviewStore(actor: PublicUser, id: string, data: ReviewSto
   if (actor.role !== 'ADMIN') {
     throw new AppError(403, 'FORBIDDEN', 'Only admins can review stores');
   }
-  const store = await prisma.store.findUnique({ where: { id }, select: { id: true, status: true } });
-  if (!store) throw new AppError(404, 'STORE_NOT_FOUND', 'Store not found');
-  return prisma.store.update({ where: { id }, data: { status: data.status }, select: privateStoreSelect });
+  return prisma.$transaction(async tx => {
+    await lockStore(tx, id);
+    if (data.status === 'ACTIVE' && await tx.storeContact.count({ where: { storeId: id, isPrimary: true } }) !== 1)
+      throw new AppError(409, 'PRIMARY_CONTACT_REQUIRED', 'A store needs exactly one primary contact before approval');
+    return tx.store.update({ where: { id }, data: { status: data.status }, select: privateStoreSelect });
+  });
 }

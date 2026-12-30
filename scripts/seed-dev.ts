@@ -1,3 +1,4 @@
+import { sampleContacts } from './sample-contacts.js';
 import { readFileSync } from 'node:fs';
 import { prisma } from '../src/config/database.js';
 import { env } from '../src/config/env.js';
@@ -28,7 +29,7 @@ try {
     await prisma.$transaction(async tx => {
       await tx.user.create({data:{id:ownerId,role:'MERCHANT',name:'Sample '+store.name,email:id+'@example.invalid',passwordHash:'disabled'}});
       await tx.store.create({data:{id,ownerId,name:store.name,slug:prefix+store.slug,description:store.description,
-        logoUrl:store.logoUrl,bannerUrl:store.bannerUrl,status:'ACTIVE',categories:connect(store.categories),createdAt:new Date(store.createdAt)}});
+        contacts:{create:sampleContacts},logoUrl:store.logoUrl,bannerUrl:store.bannerUrl,status:'ACTIVE',categories:connect(store.categories),createdAt:new Date(store.createdAt)}});
       for(const p of products.filter(p=>p.storeId===store.id)){
         await tx.product.create({data:{
           id:prefix+'product-'+p.id,storeId:id,name:p.name,slug:p.slug,description:p.description,priceMinor:p.priceMinor,
