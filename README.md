@@ -20,6 +20,7 @@ shoppea-server/
 │   ├── generated/prisma/                 # generated; ignored in Git
 │   ├── modules/
 │   │   ├── users/{user.service,user.types}.ts
+│   │   ├── orders/{order.routes,order.controller,order.service,order.validation}.ts
 │   │   └── stores/{store.routes,store.controller,store.service,store.validation}.ts
 │   ├── middleware/{validate.middleware,error.middleware,not-found.middleware}.ts
 │   ├── utils/{api-response,app-error}.ts
@@ -31,6 +32,7 @@ shoppea-server/
 │   ├── README.md
 │   ├── auth.md
 │   ├── users.md
+│   ├── orders.md
 │   └── stores.md
 ├── tests/{setup,stores.test,users.test,database-config.test}.ts
 ├── .env.example
@@ -151,6 +153,8 @@ Generate the client once before first testing or type checking (`npm run prisma:
 | PATCH | /api/v1/products/:id/sale | owner/admin updates discount and optional schedule |
 | POST | /api/v1/products/:id/variants/:variantId/stock-adjustments | audited owner/admin stock change |
 | PATCH | /api/v1/products/:id/review | admin activates or suspends product |
+
+See the [order guide](user_guide/orders.md) for automatic checkout splitting, QR lookup, order history, inventory and manual payment updates under `/api/v1/orders`.
 
 All store writes require authentication. Store creation is limited to MERCHANT and ADMIN roles. Store owners are enforced in the service layer; slugs are server-generated and status is never accepted as merchant-controlled create/update fields. Category management is ADMIN-only. Admin review is ADMIN-only. Public store reads remain limited to ACTIVE stores. All other routes return 404.
 

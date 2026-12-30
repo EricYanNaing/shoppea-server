@@ -7,6 +7,7 @@ process.env.DATABASE_URL = 'mysql://test:test@127.0.0.1:3306/shoppia_test';
 // No live client is created: every test imports this replacement instead.
 vi.mock('../src/config/database.js', () => {
   const mockPrisma = {
+    order: { findFirst: vi.fn() },
     store: { findMany: vi.fn(), count: vi.fn(), findFirst: vi.fn() },
     user: {
       findUnique: vi.fn(),

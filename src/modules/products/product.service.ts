@@ -1,3 +1,4 @@
+import { productPricing } from './product-pricing.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import { prisma } from '../../config/database.js';
 import { AppError } from '../../utils/app-error.js';
@@ -26,23 +27,17 @@ const privateProductSelect = { ...productSelect, store: { select: { ownerId: tru
 type ProductRecord = Prisma.ProductGetPayload<{ select: typeof productSelect }>;
 
 function serializeProduct<T extends ProductRecord>(product: T, isPrivate = false) {
-  const now = Date.now();
-  const activeSale = product.discountPercent !== null
-    && (!product.saleStartsAt || product.saleStartsAt.getTime() <= now)
-    && (!product.saleEndsAt || product.saleEndsAt.getTime() > now);
+  const pricing = productPricing(product, Date.now());
   const variants = product.variants.map((variant) => {
-    const regularPriceMinor = variant.priceMinor ?? product.priceMinor;
     return {
       ...variant,
-      regularPriceMinor,
-      isOnSale: activeSale,
-      salePriceMinor: activeSale ? Math.round(regularPriceMinor * (100 - product.discountPercent!) / 100) : null,
+      ...pricing.forVariant(variant.priceMinor),
       availableQuantity: Math.max(0, (variant.inventory?.quantityOnHand ?? 0) - (variant.inventory?.reservedQuantity ?? 0)),
       ...(isPrivate ? {} : { inventory: undefined }),
     };
   });
   const { galleryImageUrls, ...rest } = product;
-  return { ...rest, galleryImageUrls: galleryImageUrls as string[], isOnSale: activeSale, variants };
+  return { ...rest, galleryImageUrls: galleryImageUrls as string[], isOnSale: pricing.isOnSale, variants };
 }
 
 const slugify = (name: string) => name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()

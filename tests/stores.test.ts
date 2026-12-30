@@ -1,3 +1,5 @@
+import jwt from 'jsonwebtoken';
+import { env } from '../src/config/env.js';
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { app } from '../src/app.js';
@@ -115,8 +117,14 @@ describe('store detail', () => {
     expect(res.status).toBe(400);
     expect(prisma.store.findFirst).not.toHaveBeenCalled();
   });
-  it.each(['post', 'patch', 'put', 'delete'] as const)('does not implement %s store routes', async (method) => {
-    const res = await request(app)[method]('/api/v1/stores/fashion-shop');
-    expect(res.status).toBe(404);
+  it.each(['post', 'patch', 'put', 'delete'] as const)('authenticates before rejecting %s on the public slug path', async (method) => {
+    const path = '/api/v1/stores/fashion-shop';
+    await request(app)[method](path).expect(401);
+    const token = jwt.sign({ id: 'owner', sessionVersion: 1 }, env.JWT_SECRET, { expiresIn: '5m' });
+    vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
+      id: 'owner', name: 'Owner', email: 'owner@example.com', role: 'MERCHANT', passwordHash: '',
+      createdAt: date, updatedAt: date, sessionVersion: 1,
+    });
+    await request(app)[method](path).set('Cookie', 'accessToken=' + token).expect(404);
   });
 });
